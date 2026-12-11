@@ -1,5 +1,5 @@
 // LAF Text Library
-// Copyright (C) 2019-2025  Igara Studio S.A.
+// Copyright (C) 2019-present  Igara Studio S.A.
 // Copyright (C) 2012-2017  David Capello
 //
 // This file is released under the terms of the MIT license.
@@ -56,14 +56,16 @@ public:
 
   void setHinting(FontHinting hinting) override { (void)hinting; }
 
-  glyph_t codePointToGlyph(const codepoint_t codepoint) const override
+  glyph_t codePointToGlyph(codepoint_t codepoint) const override
   {
+    // Conert "Narrow No-Break Space" to a space code point
+    if (codepoint == 0x202F)
+      codepoint = codepoint_t(' ');
+
     glyph_t glyph = codepoint - int(' ') + 2;
-    if (glyph >= 0 && glyph < int(m_glyphs.size()) && !m_glyphs[glyph].isEmpty()) {
+    if (glyph >= 0 && glyph < int(m_glyphs.size()) && !m_glyphs[glyph].isEmpty())
       return glyph;
-    }
-    else
-      return 0;
+    return 0;
   }
 
   gfx::RectF getGlyphBounds(glyph_t glyph) const override
