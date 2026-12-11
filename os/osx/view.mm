@@ -58,6 +58,11 @@ gfx::Point get_local_mouse_pos(NSView* view, NSEvent* event)
   return gfx::Point(point.x / scale, (view.bounds.size.height - point.y) / scale);
 }
 
+Event::Phase get_phase(NSEvent* event)
+{
+  return static_cast<Event::Phase>(event.phase);
+}
+
 Event::MouseButton get_mouse_buttons(NSEvent* event)
 {
   // Some Wacom drivers on OS X report right-clicks with
@@ -554,6 +559,7 @@ using namespace os;
   ev.setPosition(get_local_mouse_pos(self, event));
   ev.setButton(get_mouse_buttons(event));
   ev.setModifiers(get_modifiers_from_nsevent(event));
+  ev.setPhase(get_phase(event));
 
   int scale = 1;
   if (self.window)
@@ -600,6 +606,19 @@ using namespace os;
   ev.setPosition(get_local_mouse_pos(self, event));
   ev.setModifiers(get_modifiers_from_nsevent(event));
   ev.setPointerType(os::PointerType::Touchpad);
+  ev.setPhase(get_phase(event));
+  [self queueEvent:ev];
+}
+
+- (void)rotateWithEvent:(NSEvent*)event
+{
+  Event ev;
+  ev.setType(Event::TouchRotate);
+  ev.setRotation(event.rotation);
+  ev.setPosition(get_local_mouse_pos(self, event));
+  ev.setModifiers(get_modifiers_from_nsevent(event));
+  ev.setPointerType(os::PointerType::Touchpad);
+  ev.setPhase(get_phase(event));
   [self queueEvent:ev];
 }
 

@@ -10,6 +10,7 @@
 #pragma once
 
 #include "base/codepoint.h"
+#include "base/ints.h"
 #include "base/paths.h"
 #include "gfx/point.h"
 #include "gfx/size.h"
@@ -27,7 +28,7 @@ namespace os {
 
 class Event {
 public:
-  enum Type {
+  enum Type : uint8_t {
     None,
 
     // When the application is activated/deactivated.
@@ -69,10 +70,25 @@ public:
 
     // Pinch gesture with fingers to zoom in/out
     TouchMagnify,
+
+    // Rotate gesture with fingers
+    TouchRotate,
+
+    // Call a function from the UI message loop
     Callback,
   };
 
-  enum MouseButton {
+  enum class Phase : uint8_t {
+    None = 0,
+    Began = 1 << 0,
+    Stationary = 1 << 1,
+    Changed = 1 << 2,
+    Ended = 1 << 3,
+    Cancelled = 1 << 4,
+    MayBegin = 1 << 5,
+  };
+
+  enum MouseButton : uint8_t {
     NoneButton,
     LeftButton,
     RightButton,
@@ -81,21 +97,7 @@ public:
     X2Button,
   };
 
-  Event()
-    : m_type(None)
-    , m_window(nullptr)
-    , m_scancode(kKeyNil)
-    , m_modifiers(kKeyUninitializedModifier)
-    , m_unicodeChar(0)
-    , m_isDead(false)
-    , m_repeat(0)
-    , m_preciseWheel(false)
-    , m_pointerType(PointerType::Unknown)
-    , m_button(NoneButton)
-    , m_magnification(0.0f)
-    , m_pressure(0.0f)
-  {
-  }
+  Event() {}
 
   Type type() const { return m_type; }
   const WindowRef& window() const { return m_window; }
@@ -119,9 +121,11 @@ public:
   // magic mouse scrolling, touch wacom tablet, etc.)
   bool preciseWheel() const { return m_preciseWheel; }
 
+  Phase phase() const { return m_phase; }
   PointerType pointerType() const { return m_pointerType; }
   MouseButton button() const { return m_button; }
-  float magnification() const { return m_magnification; }
+  float magnification() const { return m_scalar; }
+  float rotation() const { return m_scalar; }
   float pressure() const { return m_pressure; }
 
   void setType(Type type) { m_type = type; }
@@ -129,18 +133,20 @@ public:
   void setFiles(const base::paths& files) { m_files = files; }
   void setCallback(std::function<void()>&& func) { m_callback = std::move(func); }
 
-  void setScancode(KeyScancode scancode) { m_scancode = scancode; }
-  void setModifiers(KeyModifiers modifiers) { m_modifiers = modifiers; }
+  void setScancode(const KeyScancode scancode) { m_scancode = scancode; }
+  void setModifiers(const KeyModifiers modifiers) { m_modifiers = modifiers; }
   void setUnicodeChar(const base::codepoint_t unicodeChar) { m_unicodeChar = unicodeChar; }
   void setDeadKey(const bool state) { m_isDead = state; }
   void setRepeat(const int repeat) { m_repeat = repeat; }
   void setPosition(const gfx::Point& pos) { m_position = pos; }
   void setWheelDelta(const gfx::Point& delta) { m_wheelDelta = delta; }
-  void setPreciseWheel(bool precise) { m_preciseWheel = precise; }
-  void setPointerType(PointerType pointerType) { m_pointerType = pointerType; }
-  void setButton(MouseButton button) { m_button = button; }
-  void setMagnification(float magnification) { m_magnification = magnification; }
-  void setPressure(float pressure) { m_pressure = pressure; }
+  void setPreciseWheel(const bool precise) { m_preciseWheel = precise; }
+  void setPhase(const Phase phase) { m_phase = phase; }
+  void setPointerType(const PointerType pointerType) { m_pointerType = pointerType; }
+  void setButton(const MouseButton button) { m_button = button; }
+  void setMagnification(const float magnification) { m_scalar = magnification; }
+  void setRotation(const float rotation) { m_scalar = rotation; }
+  void setPressure(const float pressure) { m_pressure = pressure; }
 
   void execCallback()
   {
@@ -149,26 +155,29 @@ public:
   }
 
 private:
-  Type m_type;
+  Type m_type = Type::None;
+  Phase m_phase = Phase::None;
+
+  PointerType m_pointerType = PointerType::Unknown;
+  MouseButton m_button = MouseButton::NoneButton;
+  KeyScancode m_scancode = kKeyNil;
+  KeyModifiers m_modifiers = kKeyUninitializedModifier;
+  base::codepoint_t m_unicodeChar = 0;
+  int m_repeat = 0; // repeat=0 means the first time the key is pressed
+  bool m_isDead = false;
+  bool m_preciseWheel = false;
+
+  // "magnification" value for TouchMagnify event, or "rotation" for TouchRotate
+  float m_scalar = 0.0f;
+
+  // Pressure of stylus used in mouse-like events
+  float m_pressure = 0.0f;
+
   WindowRef m_window;
   base::paths m_files;
   std::function<void()> m_callback;
-  KeyScancode m_scancode;
-  KeyModifiers m_modifiers;
-  base::codepoint_t m_unicodeChar;
-  bool m_isDead;
-  int m_repeat; // repeat=0 means the first time the key is pressed
   gfx::Point m_position;
   gfx::Point m_wheelDelta;
-  bool m_preciseWheel;
-  PointerType m_pointerType;
-  MouseButton m_button;
-
-  // For TouchMagnify event
-  float m_magnification;
-
-  // Pressure of stylus used in mouse-like events
-  float m_pressure;
 };
 
 } // namespace os
