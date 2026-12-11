@@ -1,5 +1,5 @@
 // LAF Base Library
-// Copyright (c) 2020  Igara Studio S.A.
+// Copyright (c) 2020-present  Igara Studio S.A.
 // Copyright (c) 2001-2017 David Capello
 //
 // This file is released under the terms of the MIT license.
@@ -29,6 +29,7 @@ enum LogLevel {
 
   #ifdef __cplusplus
     #include <iosfwd>
+    #include <string>
 
 namespace base {
 
