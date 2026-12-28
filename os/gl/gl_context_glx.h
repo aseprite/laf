@@ -8,18 +8,17 @@
 #define OS_GL_CONTEXT_GLX_INCLUDED
 #pragma once
 
+#include "base/x11/xlib.h"
 #include "os/gpu_context.h"
 #include "os/window.h"
 
 #include <GL/glx.h>
-#include <X11/Xlib.h>
-#undef None
 
 namespace os {
 
 class GLContextGLX : public GpuContext {
 public:
-  GLContextGLX(::Display* display) : m_display(display) {}
+  GLContextGLX(base::x11::Xlib* x11, ::Display* display) : m_x11(x11), m_display(display) {}
 
   ~GLContextGLX() { destroyContext(); }
 
@@ -60,7 +59,7 @@ public:
 
       if (fbConfig) {
         m_glCtx = glXCreateContextAttribsARB(m_display, *fbConfig, sharedGpuContext, GL_TRUE, attr);
-        XFree(fbConfig);
+        m_x11->XFree(fbConfig);
       }
     }
 #endif
@@ -72,7 +71,7 @@ public:
         return false;
 
       m_glCtx = glXCreateContext(m_display, vi, sharedGpuContext, GL_TRUE);
-      XFree(vi);
+      m_x11->XFree(vi);
     }
 
     if (!m_glCtx)
@@ -111,6 +110,7 @@ public:
   }
 
 private:
+  base::x11::Xlib* m_x11 = nullptr;
   ::Display* m_display = nullptr;
   GLXContext m_glCtx = nullptr;
 };

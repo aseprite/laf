@@ -75,7 +75,11 @@ elseif(APPLE)
 else()
   set(BASE_SOURCES ${BASE_SOURCES}
     platform_unix.cpp
-    uuid_unix.cpp)
+    uuid_unix.cpp
+    x11/xcursor.cpp
+    x11/xinput.cpp
+    x11/xlib.cpp
+    x11/xrandr.cpp)
 endif()
 
 add_library(laf-base ${BASE_SOURCES})

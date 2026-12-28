@@ -13,9 +13,8 @@
 
 #include "base/scoped_value.h"
 #include "base/thread.h"
+#include "base/x11/xlib.h"
 #include "os/x11/window.h"
-
-#include <X11/Xlib.h>
 
 #include <sys/eventfd.h>
 #include <sys/select.h>
@@ -120,14 +119,15 @@ void EventQueueX11::getEvent(Event& ev, double timeout)
 
   ev.setWindow(nullptr);
 
-  ::Display* display = X11::instance()->display();
-  XSync(display, False);
+  auto* x11 = X11::instance();
+  ::Display* display = x11->display();
+  x11->XSync(display, False);
 
   int waitTimeout = 0;
   bool infiniteWait = false;
 
   XEvent event;
-  int events = XEventsQueued(display, QueuedAlready);
+  int events = x11->XEventsQueued(display, QueuedAlready);
   if (events == 0) {
     if (timeout == kWithoutTimeout) {
       // Wait for a XEvent only if we have an empty queue of os::Event
@@ -165,19 +165,19 @@ void EventQueueX11::getEvent(Event& ev, double timeout)
   // key pressed.
   const bool removeRepeats = (!WindowX11::textInput());
 
-  events = XEventsQueued(display, QueuedAlready);
+  events = x11->XEventsQueued(display, QueuedAlready);
   for (int i = 0; i < events; ++i) {
-    XNextEvent(display, &event);
+    x11->XNextEvent(display, &event);
 
     // Here we try to "remove" KeyRelease/KeyPress pairs from
     // autorepeat key events (remove = not delivering/converting
     // XEvent to os::Event)
     if ((event.type == KeyRelease) && (removeRepeats) &&
-        (i + 1 < events || XEventsQueued(display, QueuedAfterFlush) > 0)) {
+        (i + 1 < events || x11->XEventsQueued(display, QueuedAfterFlush) > 0)) {
       if (i + 1 < events)
         ++i;
       XEvent event2;
-      XNextEvent(display, &event2);
+      x11->XNextEvent(display, &event2);
       // If a KeyPress is just after a KeyRelease with the same time,
       // this is an autorepeat.
       if (event2.type == KeyPress && event.xkey.time == event2.xkey.time) {
@@ -198,7 +198,7 @@ void EventQueueX11::getEvent(Event& ev, double timeout)
     // Update "events" variable as some event processing might have
     // remove an event from the queue (search for XCheckIfEvent and
     // XCheckWindowEvent).
-    events = XEventsQueued(display, QueuedAlready);
+    events = x11->XEventsQueued(display, QueuedAlready);
   }
 
   if (!m_events.try_pop(ev))

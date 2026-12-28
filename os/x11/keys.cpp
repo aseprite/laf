@@ -10,11 +10,9 @@
 #endif
 
 #include "base/ints.h"
+#include "base/x11/xlib.h"
 #include "os/x11/keys.h"
 #include "os/x11/x11.h"
-
-#include <X11/Xlib.h>
-#include <X11/keysym.h>
 
 namespace os {
 
@@ -291,9 +289,10 @@ KeySym x11_keysym_to_scancode(const KeyScancode scancode)
 
 bool x11_is_key_pressed(const KeyScancode scancode)
 {
-  ::Display* display = X11::instance()->display();
+  auto* x11 = X11::instance();
+  ::Display* display = x11->display();
   const KeySym keysym = x11_keysym_to_scancode(scancode);
-  const KeyCode keycode = XKeysymToKeycode(display, keysym);
+  const KeyCode keycode = x11->XKeysymToKeycode(display, keysym);
   if (!keycode)
     return false;
 
@@ -302,7 +301,7 @@ bool x11_is_key_pressed(const KeyScancode scancode)
   //      API to the user (so we don't have to call XQueryKeymap for
   //      each key).
   char keys[32];
-  XQueryKeymap(display, keys);
+  x11->XQueryKeymap(display, keys);
 
   return (keys[keycode / 8] & (1 << (keycode % 8)) ? true : false);
 }

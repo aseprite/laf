@@ -187,31 +187,32 @@ std::vector<Atom> get_atom_list_property(::Display* display,
                                          long long_offset,
                                          long long_length)
 {
+  auto* x11 = X11::instance();
+
   Atom actual_type;
   int actual_format;
   unsigned long nitems;
   unsigned long bytes_after;
   Atom* prop = nullptr;
-
-  const int res = XGetWindowProperty(display,
-                                     window,
-                                     property,
-                                     long_offset,
-                                     long_length,
-                                     False,
-                                     XA_ATOM,
-                                     &actual_type,
-                                     &actual_format,
-                                     &nitems,
-                                     &bytes_after,
-                                     (unsigned char**)&prop);
+  const int res = x11->XGetWindowProperty(display,
+                                          window,
+                                          property,
+                                          long_offset,
+                                          long_length,
+                                          False,
+                                          XA_ATOM,
+                                          &actual_type,
+                                          &actual_format,
+                                          &nitems,
+                                          &bytes_after,
+                                          (unsigned char**)&prop);
   if (res != Success)
     return {};
 
   std::vector<Atom> result;
   for (int i = 0; i < nitems; ++i)
     result.push_back(prop[i]);
-  XFree(prop);
+  x11->XFree(prop);
   return result;
 }
 
@@ -267,31 +268,35 @@ WindowX11::WindowX11(::Display* display, const WindowSpec& spec)
   , m_resizable(spec.resizable())
   , m_transparent(spec.transparent())
 {
+  auto* x11 = X11::instance();
+
   // Cache some atoms (TODO improve this to cache more atoms)
   if (!_NET_FRAME_EXTENTS) {
-    _NET_FRAME_EXTENTS = XInternAtom(m_display, "_NET_FRAME_EXTENTS", False);
-    _NET_REQUEST_FRAME_EXTENTS = XInternAtom(m_display, "_NET_REQUEST_FRAME_EXTENTS", False);
+    _NET_FRAME_EXTENTS = x11->XInternAtom(m_display, "_NET_FRAME_EXTENTS", False);
+    _NET_REQUEST_FRAME_EXTENTS = x11->XInternAtom(m_display, "_NET_REQUEST_FRAME_EXTENTS", False);
   }
   if (!_NET_WM_STATE) {
-    _NET_WM_STATE = XInternAtom(m_display, "_NET_WM_STATE", False);
-    _NET_WM_STATE_MAXIMIZED_VERT = XInternAtom(m_display, "_NET_WM_STATE_MAXIMIZED_VERT", False);
-    _NET_WM_STATE_MAXIMIZED_HORZ = XInternAtom(m_display, "_NET_WM_STATE_MAXIMIZED_HORZ", False);
-    _NET_WM_STATE_HIDDEN = XInternAtom(m_display, "_NET_WM_STATE_HIDDEN", False);
+    _NET_WM_STATE = x11->XInternAtom(m_display, "_NET_WM_STATE", False);
+    _NET_WM_STATE_MAXIMIZED_VERT =
+      x11->XInternAtom(m_display, "_NET_WM_STATE_MAXIMIZED_VERT", False);
+    _NET_WM_STATE_MAXIMIZED_HORZ =
+      x11->XInternAtom(m_display, "_NET_WM_STATE_MAXIMIZED_HORZ", False);
+    _NET_WM_STATE_HIDDEN = x11->XInternAtom(m_display, "_NET_WM_STATE_HIDDEN", False);
   }
   if (!_NET_WM_ALLOWED_ACTIONS)
-    _NET_WM_ALLOWED_ACTIONS = XInternAtom(m_display, "_NET_WM_ALLOWED_ACTIONS", False);
+    _NET_WM_ALLOWED_ACTIONS = x11->XInternAtom(m_display, "_NET_WM_ALLOWED_ACTIONS", False);
 
   // Initialize special messages (just the first time a WindowX11 is
   // created)
   if (!WM_PROTOCOLS)
-    WM_PROTOCOLS = XInternAtom(m_display, "WM_PROTOCOLS", False);
+    WM_PROTOCOLS = x11->XInternAtom(m_display, "WM_PROTOCOLS", False);
   if (!WM_DELETE_WINDOW)
-    WM_DELETE_WINDOW = XInternAtom(m_display, "WM_DELETE_WINDOW", False);
+    WM_DELETE_WINDOW = x11->XInternAtom(m_display, "WM_DELETE_WINDOW", False);
 
   // Get a 32 bpp visual information for transparent windows.
   XVisualInfo vi;
   if (m_transparent) {
-    Status s = XMatchVisualInfo(m_display, DefaultScreen(m_display), 32, TrueColor, &vi);
+    Status s = x11->XMatchVisualInfo(m_display, DefaultScreen(m_display), 32, TrueColor, &vi);
     if (s == 0) {
       // This X11 server doesn't support transparent windows/RGBA
       // images.
@@ -299,7 +304,7 @@ WindowX11::WindowX11(::Display* display, const WindowSpec& spec)
     }
   }
 
-  const ::Window root = XDefaultRootWindow(m_display);
+  const ::Window root = x11->XDefaultRootWindow(m_display);
 
   XSetWindowAttributes swa;
   int swa_mask = CWEventMask;
@@ -311,7 +316,7 @@ WindowX11::WindowX11(::Display* display, const WindowSpec& spec)
     // will crash/fail with a BadMatch error.
     swa.background_pixmap = X11_None;
     swa.border_pixel = 0;
-    swa.colormap = XCreateColormap(m_display, root, vi.visual, AllocNone);
+    swa.colormap = x11->XCreateColormap(m_display, root, vi.visual, AllocNone);
     swa_mask |= CWBackPixmap | CWBorderPixel | CWColormap;
   }
 
@@ -327,18 +332,18 @@ WindowX11::WindowX11(::Display* display, const WindowSpec& spec)
   else
     rc = spec.contentRect();
 
-  m_window = XCreateWindow(m_display,
-                           root,
-                           rc.x,
-                           rc.y,
-                           rc.w,
-                           rc.h,
-                           0,
-                           (m_transparent ? vi.depth : CopyFromParent),
-                           InputOutput,
-                           (m_transparent ? vi.visual : CopyFromParent),
-                           swa_mask, // Do not use CWOverrideRedirect
-                           &swa);
+  m_window = x11->XCreateWindow(m_display,
+                                root,
+                                rc.x,
+                                rc.y,
+                                rc.w,
+                                rc.h,
+                                0,
+                                (m_transparent ? vi.depth : CopyFromParent),
+                                InputOutput,
+                                (m_transparent ? vi.visual : CopyFromParent),
+                                swa_mask, // Do not use CWOverrideRedirect
+                                &swa);
 
   if (!m_window)
     throw std::runtime_error("Cannot create X11 window");
@@ -348,23 +353,23 @@ WindowX11::WindowX11(::Display* display, const WindowSpec& spec)
   // Special frame for this window
   if (spec.floating()) {
     // We use _NET_WM_WINDOW_TYPE_UTILITY for floating windows
-    const Atom _NET_WM_WINDOW_TYPE = XInternAtom(m_display, "_NET_WM_WINDOW_TYPE", False);
+    const Atom _NET_WM_WINDOW_TYPE = x11->XInternAtom(m_display, "_NET_WM_WINDOW_TYPE", False);
     const Atom _NET_WM_WINDOW_TYPE_UTILITY =
-      XInternAtom(m_display, "_NET_WM_WINDOW_TYPE_UTILITY", False);
+      x11->XInternAtom(m_display, "_NET_WM_WINDOW_TYPE_UTILITY", False);
     const Atom _NET_WM_WINDOW_TYPE_NORMAL =
-      XInternAtom(m_display, "_NET_WM_WINDOW_TYPE_NORMAL", False);
+      x11->XInternAtom(m_display, "_NET_WM_WINDOW_TYPE_NORMAL", False);
     if (_NET_WM_WINDOW_TYPE && _NET_WM_WINDOW_TYPE_UTILITY && _NET_WM_WINDOW_TYPE_NORMAL) {
       // We've to specify the window types in order of preference (but
       // must include at least one of the basic window type atoms).
       std::vector<Atom> data = { _NET_WM_WINDOW_TYPE_UTILITY, _NET_WM_WINDOW_TYPE_NORMAL };
-      XChangeProperty(m_display,
-                      m_window,
-                      _NET_WM_WINDOW_TYPE,
-                      XA_ATOM,
-                      32,
-                      PropModeReplace,
-                      (const unsigned char*)data.data(),
-                      data.size());
+      x11->XChangeProperty(m_display,
+                           m_window,
+                           _NET_WM_WINDOW_TYPE,
+                           XA_ATOM,
+                           32,
+                           PropModeReplace,
+                           (const unsigned char*)data.data(),
+                           data.size());
     }
   }
 
@@ -383,25 +388,25 @@ WindowX11::WindowX11(::Display* display, const WindowSpec& spec)
     hints.decorations = (spec.borderless() ? MotifHints::Decorations::kNone :
                                              MotifHints::Decorations::kAll);
 
-    const Atom _MOTIF_WM_HINTS = XInternAtom(m_display, "_MOTIF_WM_HINTS", False);
-    XChangeProperty(m_display,
-                    m_window,
-                    _MOTIF_WM_HINTS,
-                    _MOTIF_WM_HINTS, // Instead of XA_CARDINAL here goes _MOTIF_WM_HINTS too
-                    32,
-                    PropModeReplace,
-                    (const unsigned char*)&hints,
-                    sizeof(hints) / sizeof(long));
+    const Atom _MOTIF_WM_HINTS = x11->XInternAtom(m_display, "_MOTIF_WM_HINTS", False);
+    x11->XChangeProperty(m_display,
+                         m_window,
+                         _MOTIF_WM_HINTS,
+                         _MOTIF_WM_HINTS, // Instead of XA_CARDINAL here goes _MOTIF_WM_HINTS too
+                         32,
+                         PropModeReplace,
+                         (const unsigned char*)&hints,
+                         sizeof(hints) / sizeof(long));
 
     static_assert(sizeof(hints) / sizeof(long) == 5, "Invalid MotifHints struct");
   }
 
   // Receive stylus/eraser events
-  X11::instance()->xinput()->selectExtensionEvents(m_display, m_window);
+  x11->xinput()->selectExtensionEvents(m_display, m_window);
 
   // Change preferred origin/size for the window (this should be used by the WM)
   {
-    XSizeHints* hints = XAllocSizeHints();
+    XSizeHints* hints = x11->XAllocSizeHints();
     hints->flags = PPosition | PSize | PResizeInc | PWinGravity;
     hints->x = rc.x;
     hints->y = rc.y;
@@ -410,11 +415,11 @@ WindowX11::WindowX11(::Display* display, const WindowSpec& spec)
     hints->width_inc = m_scale;
     hints->height_inc = m_scale;
     hints->win_gravity = SouthGravity;
-    XSetWMNormalHints(m_display, m_window, hints);
-    XFree(hints);
+    x11->XSetWMNormalHints(m_display, m_window, hints);
+    x11->XFree(hints);
   }
 
-  XMapWindow(m_display, m_window);
+  x11->XMapWindow(m_display, m_window);
 
   // In case the user wants to set the initial window bounds as the
   // frame bounds, and as X11 expects the content bounds in
@@ -431,27 +436,29 @@ WindowX11::WindowX11(::Display* display, const WindowSpec& spec)
 
   // Set the window position and size as the position is not correctly
   // used from the XCreateWindow() or XSizeHints.
-  XMoveResizeWindow(m_display, m_window, rc.x, rc.y, rc.w, rc.h);
+  x11->XMoveResizeWindow(m_display, m_window, rc.x, rc.y, rc.w, rc.h);
 
-  XSetWMProtocols(m_display, m_window, &WM_DELETE_WINDOW, 1);
+  x11->XSetWMProtocols(m_display, m_window, &WM_DELETE_WINDOW, 1);
 
   if (spec.floating() && spec.parent()) {
     ASSERT(static_cast<WindowX11*>(spec.parent())->m_window);
-    XSetTransientForHint(m_display, m_window, static_cast<WindowX11*>(spec.parent())->m_window);
+    x11->XSetTransientForHint(m_display,
+                              m_window,
+                              static_cast<WindowX11*>(spec.parent())->m_window);
   }
 
-  m_gc = XCreateGC(m_display, m_window, 0, nullptr);
+  m_gc = x11->XCreateGC(m_display, m_window, 0, nullptr);
 
-  XIM xim = X11::instance()->xim();
+  XIM xim = x11->xim();
   if (xim) {
-    m_xic = XCreateIC(xim,
-                      XNInputStyle,
-                      XIMPreeditNothing | XIMStatusNothing,
-                      XNClientWindow,
-                      m_window,
-                      XNFocusWindow,
-                      m_window,
-                      nullptr);
+    m_xic = x11->XCreateIC(xim,
+                           XNInputStyle,
+                           XIMPreeditNothing | XIMStatusNothing,
+                           XNClientWindow,
+                           m_window,
+                           XNFocusWindow,
+                           m_window,
+                           nullptr);
   }
 
   // Adding the XdndAware property to the window we specify that we
@@ -461,48 +468,53 @@ WindowX11::WindowX11(::Display* display, const WindowSpec& spec)
   //
   // TODO add support for other formats (e.g. dropping images?)
   if (!XdndAware) {
-    XdndAware = XInternAtom(m_display, "XdndAware", False);
-    XdndEnter = XInternAtom(m_display, "XdndEnter", False);
-    XdndLeave = XInternAtom(m_display, "XdndLeave", False);
-    XdndPosition = XInternAtom(m_display, "XdndPosition", False);
-    XdndStatus = XInternAtom(m_display, "XdndStatus", False);
-    XdndActionCopy = XInternAtom(m_display, "XdndActionCopy", False);
-    XdndActionMove = XInternAtom(m_display, "XdndActionMove", False);
-    XdndActionLink = XInternAtom(m_display, "XdndActionLink", False);
-    XdndDrop = XInternAtom(m_display, "XdndDrop", False);
-    XdndFinished = XInternAtom(m_display, "XdndFinished", False);
-    XdndTypeList = XInternAtom(m_display, "XdndTypeList", False);
-    XdndActionList = XInternAtom(m_display, "XdndActionList", False);
-    XdndSelection = XInternAtom(m_display, "XdndSelection", False);
-    URI_LIST = XInternAtom(m_display, "text/uri-list", False);
+    XdndAware = x11->XInternAtom(m_display, "XdndAware", False);
+    XdndEnter = x11->XInternAtom(m_display, "XdndEnter", False);
+    XdndLeave = x11->XInternAtom(m_display, "XdndLeave", False);
+    XdndPosition = x11->XInternAtom(m_display, "XdndPosition", False);
+    XdndStatus = x11->XInternAtom(m_display, "XdndStatus", False);
+    XdndActionCopy = x11->XInternAtom(m_display, "XdndActionCopy", False);
+    XdndActionMove = x11->XInternAtom(m_display, "XdndActionMove", False);
+    XdndActionLink = x11->XInternAtom(m_display, "XdndActionLink", False);
+    XdndDrop = x11->XInternAtom(m_display, "XdndDrop", False);
+    XdndFinished = x11->XInternAtom(m_display, "XdndFinished", False);
+    XdndTypeList = x11->XInternAtom(m_display, "XdndTypeList", False);
+    XdndActionList = x11->XInternAtom(m_display, "XdndActionList", False);
+    XdndSelection = x11->XInternAtom(m_display, "XdndSelection", False);
+    URI_LIST = x11->XInternAtom(m_display, "text/uri-list", False);
   }
 
   Atom protocolVersion = 5;
-  XChangeProperty(m_display,
-                  m_window,
-                  XdndAware,
-                  XA_ATOM,
-                  32,
-                  PropModeReplace,
-                  (const unsigned char*)&protocolVersion,
-                  1);
+  x11->XChangeProperty(m_display,
+                       m_window,
+                       XdndAware,
+                       XA_ATOM,
+                       32,
+                       PropModeReplace,
+                       (const unsigned char*)&protocolVersion,
+                       1);
 
   WindowX11::addWindow(this);
 }
 
 WindowX11::~WindowX11()
 {
+  auto* x11 = X11::instance();
+
   if (m_xic)
-    XDestroyIC(m_xic);
-  XFreeGC(m_display, m_gc);
-  XDestroyWindow(m_display, m_window);
+    x11->XDestroyIC(m_xic);
+
+  x11->XFreeGC(m_display, m_gc);
+  x11->XDestroyWindow(m_display, m_window);
 
   WindowX11::removeWindow(this);
 }
 
 os::ScreenRef WindowX11::screen() const
 {
-  ScreenRef nearestMonitor = X11::instance()->monitors()->nearestMonitorOf(frame());
+  auto* x11 = X11::instance();
+
+  ScreenRef nearestMonitor = x11->monitors()->nearestMonitorOf(frame());
   if (nearestMonitor)
     return nearestMonitor;
   else
@@ -526,12 +538,13 @@ void WindowX11::setScale(const int scale)
   m_scale = scale;
 
   // Adjust increment/decrement of the window to be multiplies of m_scale
-  XSizeHints* hints = XAllocSizeHints();
+  auto* x11 = X11::instance();
+  XSizeHints* hints = x11->XAllocSizeHints();
   hints->flags = PResizeInc;
   hints->width_inc = m_scale;
   hints->height_inc = m_scale;
-  XSetWMNormalHints(m_display, m_window, hints);
-  XFree(hints);
+  x11->XSetWMNormalHints(m_display, m_window, hints);
+  x11->XFree(hints);
 
   onResize(clientSize());
 }
@@ -540,27 +553,28 @@ bool WindowX11::isVisible() const
 {
   XWindowAttributes attr;
   memset(&attr, 0, sizeof(attr));
-  Status status = XGetWindowAttributes(m_display, m_window, &attr);
+  Status status = X11::instance()->XGetWindowAttributes(m_display, m_window, &attr);
   return ((attr.map_state & IsViewable) == IsViewable);
 }
 
 void WindowX11::setVisible(bool visible)
 {
-  if (visible) {
-    XMapWindow(m_display, m_window);
-  }
-  else {
-    XUnmapWindow(m_display, m_window);
-  }
+  auto* x11 = X11::instance();
+  if (visible)
+    x11->XMapWindow(m_display, m_window);
+  else
+    x11->XUnmapWindow(m_display, m_window);
 }
 
 void WindowX11::activate()
 {
-  const Atom _NET_ACTIVE_WINDOW = XInternAtom(m_display, "_NET_ACTIVE_WINDOW", False);
+  auto* x11 = X11::instance();
+
+  const Atom _NET_ACTIVE_WINDOW = x11->XInternAtom(m_display, "_NET_ACTIVE_WINDOW", False);
   if (!_NET_ACTIVE_WINDOW)
     return; // No atoms?
 
-  ::Window root = XDefaultRootWindow(m_display);
+  ::Window root = x11->XDefaultRootWindow(m_display);
   XEvent event;
   memset(&event, 0, sizeof(event));
   event.xany.type = ClientMessage;
@@ -572,12 +586,14 @@ void WindowX11::activate()
   event.xclient.data.l[2] = 0;
   event.xclient.data.l[3] = 0;
 
-  XSendEvent(m_display, root, 0, SubstructureNotifyMask | SubstructureRedirectMask, &event);
+  x11->XSendEvent(m_display, root, 0, SubstructureNotifyMask | SubstructureRedirectMask, &event);
 }
 
 void WindowX11::maximize()
 {
-  ::Window root = XDefaultRootWindow(m_display);
+  auto* x11 = X11::instance();
+
+  ::Window root = x11->XDefaultRootWindow(m_display);
   XEvent event;
   memset(&event, 0, sizeof(event));
   event.xany.type = ClientMessage;
@@ -588,35 +604,38 @@ void WindowX11::maximize()
   event.xclient.data.l[1] = _NET_WM_STATE_MAXIMIZED_VERT;
   event.xclient.data.l[2] = _NET_WM_STATE_MAXIMIZED_HORZ;
 
-  XSendEvent(m_display, root, 0, SubstructureNotifyMask | SubstructureRedirectMask, &event);
+  x11->XSendEvent(m_display, root, 0, SubstructureNotifyMask | SubstructureRedirectMask, &event);
 }
 
 void WindowX11::minimize()
 {
-  XIconifyWindow(m_display, m_window, DefaultScreen(m_display));
+  auto* x11 = X11::instance();
+  x11->XIconifyWindow(m_display, m_window, DefaultScreen(m_display));
 }
 
 bool WindowX11::isMaximized() const
 {
+  auto* x11 = X11::instance();
+
   bool result = false;
   Atom actual_type;
   int actual_format;
   unsigned long nitems;
   unsigned long bytes_after;
   Atom* prop = nullptr;
-  const int res = XGetWindowProperty(m_display,
-                                     m_window,
-                                     _NET_WM_STATE,
-                                     // TODO is 256 enough?
-                                     0,
-                                     256,
-                                     False,
-                                     XA_ATOM,
-                                     &actual_type,
-                                     &actual_format,
-                                     &nitems,
-                                     &bytes_after,
-                                     (unsigned char**)&prop);
+  const int res = x11->XGetWindowProperty(m_display,
+                                          m_window,
+                                          _NET_WM_STATE,
+                                          // TODO is 256 enough?
+                                          0,
+                                          256,
+                                          False,
+                                          XA_ATOM,
+                                          &actual_type,
+                                          &actual_format,
+                                          &nitems,
+                                          &bytes_after,
+                                          (unsigned char**)&prop);
 
   if (res == Success) {
     for (int i = 0; i < nitems; ++i) {
@@ -624,32 +643,34 @@ bool WindowX11::isMaximized() const
         result = true;
       }
     }
-    XFree(prop);
+    x11->XFree(prop);
   }
   return result;
 }
 
 bool WindowX11::isMinimized() const
 {
+  auto* x11 = X11::instance();
+
   bool result = false;
   Atom actual_type;
   int actual_format;
   unsigned long nitems;
   unsigned long bytes_after;
   Atom* prop = nullptr;
-  const int res = XGetWindowProperty(m_display,
-                                     m_window,
-                                     _NET_WM_STATE,
-                                     // TODO is 256 enough?
-                                     0,
-                                     256,
-                                     False,
-                                     XA_ATOM,
-                                     &actual_type,
-                                     &actual_format,
-                                     &nitems,
-                                     &bytes_after,
-                                     (unsigned char**)&prop);
+  const int res = x11->XGetWindowProperty(m_display,
+                                          m_window,
+                                          _NET_WM_STATE,
+                                          // TODO is 256 enough?
+                                          0,
+                                          256,
+                                          False,
+                                          XA_ATOM,
+                                          &actual_type,
+                                          &actual_format,
+                                          &nitems,
+                                          &bytes_after,
+                                          (unsigned char**)&prop);
 
   if (res == Success) {
     for (int i = 0; i < nitems; ++i) {
@@ -658,7 +679,7 @@ bool WindowX11::isMinimized() const
         break;
       }
     }
-    XFree(prop);
+    x11->XFree(prop);
   }
   return result;
 }
@@ -679,7 +700,9 @@ void WindowX11::setFullscreen(bool state)
   if (isFullscreen() == state)
     return;
 
-  const Atom _NET_WM_STATE_FULLSCREEN = XInternAtom(m_display, "_NET_WM_STATE_FULLSCREEN", False);
+  auto* x11 = X11::instance();
+  const Atom _NET_WM_STATE_FULLSCREEN =
+    x11->XInternAtom(m_display, "_NET_WM_STATE_FULLSCREEN", False);
   if (!_NET_WM_STATE || !_NET_WM_STATE_FULLSCREEN)
     return; // No atoms?
 
@@ -691,7 +714,7 @@ void WindowX11::setFullscreen(bool state)
   //    Manager MUST keep this property updated to reflect the
   //    current state of the window."
   //
-  const ::Window root = XDefaultRootWindow(m_display);
+  const ::Window root = x11->XDefaultRootWindow(m_display);
   XEvent event;
   memset(&event, 0, sizeof(event));
   event.xany.type = ClientMessage;
@@ -704,19 +727,21 @@ void WindowX11::setFullscreen(bool state)
   event.xclient.data.l[2] = 0;                        // Second property to alter
   event.xclient.data.l[3] = 0;                        // Source indication
 
-  XSendEvent(m_display, root, 0, SubstructureNotifyMask | SubstructureRedirectMask, &event);
+  x11->XSendEvent(m_display, root, 0, SubstructureNotifyMask | SubstructureRedirectMask, &event);
 
   m_fullscreen = state;
 }
 
 void WindowX11::setTitle(const std::string& title)
 {
+  auto* x11 = X11::instance();
+
   XTextProperty prop;
   prop.value = (unsigned char*)title.c_str();
   prop.encoding = XA_STRING;
   prop.format = 8;
   prop.nitems = std::strlen((char*)title.c_str());
-  XSetWMName(m_display, m_window, &prop);
+  x11->XSetWMName(m_display, m_window, &prop);
 }
 
 void WindowX11::setIcons(const SurfaceList& icons)
@@ -747,15 +772,16 @@ void WindowX11::setIcons(const SurfaceList& icons)
       }
     }
 
-    const Atom _NET_WM_ICON = XInternAtom(m_display, "_NET_WM_ICON", False);
-    XChangeProperty(m_display,
-                    m_window,
-                    _NET_WM_ICON,
-                    XA_CARDINAL,
-                    32,
-                    first ? PropModeReplace : PropModeAppend,
-                    (const unsigned char*)data.data(),
-                    data.size());
+    auto* x11 = X11::instance();
+    const Atom _NET_WM_ICON = x11->XInternAtom(m_display, "_NET_WM_ICON", False);
+    x11->XChangeProperty(m_display,
+                         m_window,
+                         _NET_WM_ICON,
+                         XA_CARDINAL,
+                         32,
+                         first ? PropModeReplace : PropModeAppend,
+                         (const unsigned char*)data.data(),
+                         data.size());
 
     first = false;
   }
@@ -771,83 +797,105 @@ gfx::Rect WindowX11::frame() const
 
 void WindowX11::setFrame(const gfx::Rect& bounds)
 {
+  auto* x11 = X11::instance();
+
   gfx::Rect rc = bounds;
   if (!m_borderless) {
     rc.shrink(m_frameExtents);
     rc.y -= m_frameExtents.top(); // Shrink from top
   }
 
-  XMoveResizeWindow(m_display, m_window, rc.x, rc.y, rc.w, rc.h);
-  XFlush(m_display);
+  x11->XMoveResizeWindow(m_display, m_window, rc.x, rc.y, rc.w, rc.h);
+  x11->XFlush(m_display);
 }
 
 gfx::Rect WindowX11::contentRect() const
 {
+  auto* x11 = X11::instance();
+
   ::Window root;
   int x, y;
   unsigned int width, height, border, depth;
-  XGetGeometry(m_display, m_window, &root, &x, &y, &width, &height, &border, &depth);
+  x11->XGetGeometry(m_display, m_window, &root, &x, &y, &width, &height, &border, &depth);
 
   ::Window child_return;
-  XTranslateCoordinates(m_display, m_window, root, 0, 0, &x, &y, &child_return);
+  x11->XTranslateCoordinates(m_display, m_window, root, 0, 0, &x, &y, &child_return);
 
   return gfx::Rect(x, y, int(width), int(height));
 }
 
 std::string WindowX11::title() const
 {
+  auto* x11 = X11::instance();
+
   XTextProperty prop;
-  if (!XGetWMName(m_display, m_window, &prop) || !prop.value)
+  if (!x11->XGetWMName(m_display, m_window, &prop) || !prop.value)
     return std::string();
 
   std::string value = (const char*)prop.value;
-  XFree(prop.value);
+  x11->XFree(prop.value);
   return value;
 }
 
 gfx::Size WindowX11::clientSize() const
 {
+  auto* x11 = X11::instance();
+
   ::Window root;
   int x, y;
   unsigned int width, height, border, depth;
-  XGetGeometry(m_display, m_window, &root, &x, &y, &width, &height, &border, &depth);
+  x11->XGetGeometry(m_display, m_window, &root, &x, &y, &width, &height, &border, &depth);
   return gfx::Size(int(width), int(height));
 }
 
 gfx::Rect WindowX11::restoredFrame() const
 {
+  auto* x11 = X11::instance();
+
   ::Window root;
   int x, y;
   unsigned int width, height, border, depth;
-  XGetGeometry(m_display, m_window, &root, &x, &y, &width, &height, &border, &depth);
+  x11->XGetGeometry(m_display, m_window, &root, &x, &y, &width, &height, &border, &depth);
   return gfx::Rect(x, y, int(width), int(height));
 }
 
 void WindowX11::captureMouse()
 {
-  XGrabPointer(m_display,
-               m_window,
-               False,
-               PointerMotionMask | ButtonPressMask | ButtonReleaseMask,
-               GrabModeAsync,
-               GrabModeAsync,
-               X11_None,
-               X11_None,
-               CurrentTime);
+  auto* x11 = X11::instance();
+  x11->XGrabPointer(m_display,
+                    m_window,
+                    False,
+                    PointerMotionMask | ButtonPressMask | ButtonReleaseMask,
+                    GrabModeAsync,
+                    GrabModeAsync,
+                    X11_None,
+                    X11_None,
+                    CurrentTime);
 }
 
 void WindowX11::releaseMouse()
 {
-  XUngrabPointer(m_display, CurrentTime);
+  auto* x11 = X11::instance();
+  x11->XUngrabPointer(m_display, CurrentTime);
 }
 
 void WindowX11::setMousePosition(const gfx::Point& position)
 {
+  auto* x11 = X11::instance();
+
   ::Window root;
   int x, y;
   unsigned int w, h, border, depth;
-  XGetGeometry(m_display, m_window, &root, &x, &y, &w, &h, &border, &depth);
-  XWarpPointer(m_display, m_window, m_window, 0, 0, w, h, position.x * m_scale, position.y * m_scale);
+  x11->XGetGeometry(m_display, m_window, &root, &x, &y, &w, &h, &border, &depth);
+  x11->XWarpPointer(m_display,
+                    m_window,
+                    m_window,
+                    0,
+                    0,
+                    w,
+                    h,
+                    position.x * m_scale,
+                    position.y * m_scale);
 }
 
 void WindowX11::invalidateRegion(const gfx::Region& rgn)
@@ -878,7 +926,9 @@ bool WindowX11::setCursor(const CursorRef& cursor)
 
 void WindowX11::performWindowAction(const WindowAction action, const Event* ev)
 {
-  const Atom _NET_WM_MOVERESIZE = XInternAtom(m_display, "_NET_WM_MOVERESIZE", False);
+  auto* x11 = X11::instance();
+
+  const Atom _NET_WM_MOVERESIZE = x11->XInternAtom(m_display, "_NET_WM_MOVERESIZE", False);
   if (!_NET_WM_MOVERESIZE)
     return; // No atoms?
 
@@ -891,7 +941,7 @@ void WindowX11::performWindowAction(const WindowAction action, const Event* ev)
     int rootx, rooty;
     unsigned int mask;
     ::Window root, child;
-    if (!XQueryPointer(m_display, m_window, &root, &child, &rootx, &rooty, &x, &y, &mask)) {
+    if (!x11->XQueryPointer(m_display, m_window, &root, &child, &rootx, &rooty, &x, &y, &mask)) {
       x = 0;
       y = 0;
     }
@@ -921,9 +971,9 @@ void WindowX11::performWindowAction(const WindowAction action, const Event* ev)
   if (direction != _NET_WM_MOVERESIZE_CANCEL)
     releaseMouse();
 
-  const ::Window root = XDefaultRootWindow(m_display);
+  const ::Window root = x11->XDefaultRootWindow(m_display);
   ::Window child;
-  XTranslateCoordinates(m_display, m_window, root, x, y, &x, &y, &child);
+  x11->XTranslateCoordinates(m_display, m_window, root, x, y, &x, &y, &child);
 
   XEvent event;
   memset(&event, 0, sizeof(event));
@@ -937,16 +987,18 @@ void WindowX11::performWindowAction(const WindowAction action, const Event* ev)
   event.xclient.data.l[3] = button;
   event.xclient.data.l[4] = 0;
 
-  XSendEvent(m_display, root, 0, SubstructureNotifyMask | SubstructureRedirectMask, &event);
+  x11->XSendEvent(m_display, root, 0, SubstructureNotifyMask | SubstructureRedirectMask, &event);
 }
 
 void WindowX11::setWMClass(const std::string& res_class)
 {
+  auto* x11 = X11::instance();
+
   const std::string res_name = base::string_to_lower(res_class);
   XClassHint ch;
   ch.res_name = (char*)res_name.c_str();
   ch.res_class = (char*)res_class.c_str();
-  XSetClassHint(m_display, m_window, &ch);
+  x11->XSetClassHint(m_display, m_window, &ch);
 }
 
 // TODO this doesn't work on GNOME 3, so still some work is required
@@ -959,7 +1011,8 @@ void WindowX11::setAllowedActions()
   // with the specific Atom required in the _NET_WM_ALLOWED_ACTIONS
   // property.
   auto set_allowed_action = [&allowed, this](const bool expected, const char* atomName) {
-    const Atom atom = XInternAtom(m_display, atomName, False);
+    auto* x11 = X11::instance();
+    const Atom atom = x11->XInternAtom(m_display, atomName, False);
     if (!atom)
       return;
     auto it = std::find(allowed.begin(), allowed.end(), atom);
@@ -984,20 +1037,22 @@ void WindowX11::setAllowedActions()
   set_allowed_action(m_maximizable, "_NET_WM_ACTION_MAXIMIZE_HORZ");
   set_allowed_action(m_closable, "_NET_WM_ACTION_CLOSE");
 
-  XChangeProperty(m_display,
-                  m_window,
-                  _NET_WM_ALLOWED_ACTIONS,
-                  XA_ATOM,
-                  32,
-                  (allowed.empty() ? PropModeAppend : PropModeReplace),
-                  (const unsigned char*)allowed.data(),
-                  allowed.size());
+  auto* x11 = X11::instance();
+  x11->XChangeProperty(m_display,
+                       m_window,
+                       _NET_WM_ALLOWED_ACTIONS,
+                       XA_ATOM,
+                       32,
+                       (allowed.empty() ? PropModeAppend : PropModeReplace),
+                       (const unsigned char*)allowed.data(),
+                       allowed.size());
 }
 
 bool WindowX11::setX11Cursor(::Cursor xcursor)
 {
   if (xcursor != X11_None) {
-    XDefineCursor(m_display, m_window, xcursor);
+    auto* x11 = X11::instance();
+    x11->XDefineCursor(m_display, m_window, xcursor);
     return true;
   }
   return false;
@@ -1005,7 +1060,8 @@ bool WindowX11::setX11Cursor(::Cursor xcursor)
 
 bool WindowX11::requestX11FrameExtents()
 {
-  const ::Window root = XDefaultRootWindow(m_display);
+  auto* x11 = X11::instance();
+  const ::Window root = x11->XDefaultRootWindow(m_display);
 
   // Send a _NET_REQUEST_FRAME_EXTENTS to the root window to ask for
   // the frame extents of this window.
@@ -1015,7 +1071,7 @@ bool WindowX11::requestX11FrameExtents()
   event.xclient.window = m_window;
   event.xclient.message_type = _NET_REQUEST_FRAME_EXTENTS;
   event.xclient.format = 32;
-  XSendEvent(m_display, root, 0, SubstructureNotifyMask | SubstructureRedirectMask, &event);
+  x11->XSendEvent(m_display, root, 0, SubstructureNotifyMask | SubstructureRedirectMask, &event);
 
   // Now we have to wait the _NET_FRAME_EXTENTS property modification
   // event.
@@ -1027,7 +1083,7 @@ bool WindowX11::requestX11FrameExtents()
   XEvent event2;
   int wait = 100; // We're going to wait 100 milliseconds
   while (wait > 0) {
-    if (XCheckIfEvent(m_display, &event2, isFrameExtentsEvent, (XPointer)m_window)) {
+    if (x11->XCheckIfEvent(m_display, &event2, isFrameExtentsEvent, (XPointer)m_window)) {
       // Event in queue (the event is not removed from the queue).
       return true;
     }
@@ -1042,23 +1098,25 @@ bool WindowX11::requestX11FrameExtents()
 
 void WindowX11::getX11FrameExtents()
 {
+  auto* x11 = X11::instance();
+
   Atom actual_type;
   int actual_format;
   unsigned long nitems;
   unsigned long bytes_after;
   unsigned long* prop = nullptr;
-  const int res = XGetWindowProperty(m_display,
-                                     m_window,
-                                     _NET_FRAME_EXTENTS,
-                                     0,
-                                     4,
-                                     False,
-                                     XA_CARDINAL,
-                                     &actual_type,
-                                     &actual_format,
-                                     &nitems,
-                                     &bytes_after,
-                                     (unsigned char**)&prop);
+  const int res = x11->XGetWindowProperty(m_display,
+                                          m_window,
+                                          _NET_FRAME_EXTENTS,
+                                          0,
+                                          4,
+                                          False,
+                                          XA_CARDINAL,
+                                          &actual_type,
+                                          &actual_format,
+                                          &nitems,
+                                          &bytes_after,
+                                          (unsigned char**)&prop);
 
   if (res == Success && nitems == 4) {
     // Get the dimension of the title bar + borders (WM decorators)
@@ -1066,7 +1124,7 @@ void WindowX11::getX11FrameExtents()
     m_frameExtents.right(prop[1]);
     m_frameExtents.top(prop[2]);
     m_frameExtents.bottom(prop[3]);
-    XFree(prop);
+    x11->XFree(prop);
   }
 }
 
@@ -1096,7 +1154,8 @@ void WindowX11::handleXInputDoubleClickEvent(int button, Event& ev)
 
 void WindowX11::processX11Event(XEvent& event)
 {
-  auto* xinput = X11::instance()->xinput();
+  auto* x11 = X11::instance();
+  auto* xinput = x11->xinput();
   if (xinput->handleExtensionEvent(event)) {
     Event ev;
     xinput->convertExtensionEvent(event, ev, m_scale, g_lastXInputEventTime);
@@ -1131,7 +1190,7 @@ void WindowX11::processX11Event(XEvent& event)
         if (g_appFocus) {
           ::Window new_window = 0;
           int revert_to_return = 0;
-          XGetInputFocus(m_display, &new_window, &revert_to_return);
+          x11->XGetInputFocus(m_display, &new_window, &revert_to_return);
 
           // If the new focused window is not one of our windows, we
           // are focusing other app.
@@ -1162,7 +1221,7 @@ void WindowX11::processX11Event(XEvent& event)
 
       // Check if there are other resize events for this same window and use the latest one
       XEvent event2;
-      while (XCheckIfEvent(m_display, &event2, isConfigureEvent, (XPointer)m_window)) {
+      while (x11->XCheckIfEvent(m_display, &event2, isConfigureEvent, (XPointer)m_window)) {
         rc = gfx::Rect(event2.xconfigure.x,
                        event2.xconfigure.y,
                        event2.xconfigure.width,
@@ -1171,7 +1230,7 @@ void WindowX11::processX11Event(XEvent& event)
 
       // Join all exposure events in just one
       gfx::Rect fullExpose;
-      while (XCheckWindowEvent(m_display, m_window, ExposureMask, &event2)) {
+      while (x11->XCheckWindowEvent(m_display, m_window, ExposureMask, &event2)) {
         fullExpose |= gfx::Rect(event2.xexpose.x,
                                 event2.xexpose.y,
                                 event2.xexpose.width,
@@ -1186,7 +1245,7 @@ void WindowX11::processX11Event(XEvent& event)
         event2.xexpose.y = fullExpose.y;
         event2.xexpose.width = fullExpose.w;
         event2.xexpose.height = fullExpose.h;
-        XPutBackEvent(m_display, &event2);
+        x11->XPutBackEvent(m_display, &event2);
       }
 
       // New window size
@@ -1221,7 +1280,7 @@ void WindowX11::processX11Event(XEvent& event)
       KeyScancode scancode = kKeyNil;
       KeySym keysym = NoSymbol;
       for (int i = 0; i < 256; ++i) {
-        keysym = XLookupKeysym(&event.xkey, i);
+        keysym = x11->XLookupKeysym(&event.xkey, i);
         scancode = x11_keysym_to_scancode(keysym);
         if (scancode != kKeyNil || keysym == NoSymbol)
           break;
@@ -1231,7 +1290,7 @@ void WindowX11::processX11Event(XEvent& event)
       if (m_xic) {
         std::vector<char> buf(16);
         const size_t len =
-          Xutf8LookupString(m_xic, &event.xkey, buf.data(), buf.size(), nullptr, nullptr);
+          x11->Xutf8LookupString(m_xic, &event.xkey, buf.data(), buf.size(), nullptr, nullptr);
         if (len < buf.size())
           buf[len] = 0;
         std::wstring wideChars = base::from_utf8(std::string(buf.data()));
@@ -1255,7 +1314,7 @@ void WindowX11::processX11Event(XEvent& event)
 
       // Key event used by the input method (e.g. when the users
       // presses a dead key).
-      if (XFilterEvent(&event, m_window))
+      if (x11->XFilterEvent(&event, m_window))
         break;
 
       KeyModifiers modifiers = get_modifiers_from_x(event.xkey.state);
@@ -1270,9 +1329,9 @@ void WindowX11::processX11Event(XEvent& event)
               // the same keycode (the space bar in this case), it
               // means that this KeyRelease is just a repetition of a
               // the same keycode.
-              if (XEventsQueued(m_display, QueuedAfterReading)) {
+              if (x11->XEventsQueued(m_display, QueuedAfterReading)) {
                 XEvent nextEvent;
-                XPeekEvent(m_display, &nextEvent);
+                x11->XPeekEvent(m_display, &nextEvent);
                 if (nextEvent.type == KeyPress && nextEvent.xkey.time == event.xkey.time &&
                     nextEvent.xkey.keycode == event.xkey.keycode) {
                   g_spaceBarIsPressed = true;
@@ -1509,7 +1568,7 @@ void WindowX11::processX11Event(XEvent& event)
                                     dropResult == DropOperation::Link ? XdndActionLink :
                                     dropResult == DropOperation::Copy ? XdndActionCopy :
                                                                         0);
-        XSendEvent(m_display, sourceWindow, 0, 0, &event2);
+        x11->XSendEvent(m_display, sourceWindow, 0, 0, &event2);
       }
       else if (event.xclient.message_type == XdndDrop) {
         // The time stamp must be passed to XConvertSelection
@@ -1526,7 +1585,7 @@ void WindowX11::processX11Event(XEvent& event)
         if (g_dndData->containsType(URI_LIST)) {
           // Ask for the XdndSelection, we're going to receive the
           // dropped items in the SelectionNotify.
-          XConvertSelection(m_display, XdndSelection, URI_LIST, XdndSelection, m_window, time);
+          x11->XConvertSelection(m_display, XdndSelection, URI_LIST, XdndSelection, m_window, time);
         }
       }
       break;
@@ -1543,18 +1602,18 @@ void WindowX11::processX11Event(XEvent& event)
         unsigned long nitems;
         unsigned long bytes_after;
         char* prop = nullptr;
-        const int res = XGetWindowProperty(m_display,
-                                           m_window,
-                                           XdndSelection,
-                                           0,
-                                           256,
-                                           False,
-                                           URI_LIST,
-                                           &actual_type,
-                                           &actual_format,
-                                           &nitems,
-                                           &bytes_after,
-                                           (unsigned char**)&prop);
+        const int res = x11->XGetWindowProperty(m_display,
+                                                m_window,
+                                                XdndSelection,
+                                                0,
+                                                256,
+                                                False,
+                                                URI_LIST,
+                                                &actual_type,
+                                                &actual_format,
+                                                &nitems,
+                                                &bytes_after,
+                                                (unsigned char**)&prop);
 
         if (prop) {
           if (actual_type == URI_LIST) {
@@ -1591,7 +1650,7 @@ void WindowX11::processX11Event(XEvent& event)
             }
           }
 
-          XFree(prop);
+          x11->XFree(prop);
         }
 
         XEvent event2;
@@ -1605,7 +1664,7 @@ void WindowX11::processX11Event(XEvent& event)
         event2.xclient.data.l[1] = (successful ? 1 : 0);
         event2.xclient.data.l[2] = 0;
         event2.xclient.data.l[3] = 0;
-        XSendEvent(m_display, g_dndData->sourceWindow, 0, 0, &event2);
+        x11->XSendEvent(m_display, g_dndData->sourceWindow, 0, 0, &event2);
 
         // Delete temporary data.
         g_dndData.reset();
@@ -1618,14 +1677,14 @@ void WindowX11::processX11Event(XEvent& event)
 
         if (m_borderless && m_frameExtents != gfx::Border(0, 0, 0, 0)) {
           std::vector<unsigned long> data(4, 0);
-          XChangeProperty(m_display,
-                          m_window,
-                          _NET_FRAME_EXTENTS,
-                          XA_CARDINAL,
-                          32,
-                          PropModeReplace,
-                          (const unsigned char*)data.data(),
-                          data.size());
+          x11->XChangeProperty(m_display,
+                               m_window,
+                               _NET_FRAME_EXTENTS,
+                               XA_CARDINAL,
+                               32,
+                               PropModeReplace,
+                               (const unsigned char*)data.data(),
+                               data.size());
         }
       }
       else if (event.xproperty.atom == _NET_WM_ALLOWED_ACTIONS) {

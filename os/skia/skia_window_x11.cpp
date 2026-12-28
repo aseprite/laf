@@ -29,6 +29,8 @@ namespace {
 
 bool convert_skia_bitmap_to_ximage(const SkBitmap& bitmap, XImage& image)
 {
+  auto* x11 = X11::instance();
+
   memset(&image, 0, sizeof(image));
   int bpp = 8 * bitmap.bytesPerPixel();
   image.width = bitmap.width();
@@ -43,7 +45,7 @@ bool convert_skia_bitmap_to_ximage(const SkBitmap& bitmap, XImage& image)
   image.bytes_per_line = bitmap.rowBytes() - 4 * bitmap.width();
   image.bits_per_pixel = bpp;
 
-  return (XInitImage(&image) ? true : false);
+  return (x11->XInitImage(&image) ? true : false);
 }
 
 } // anonymous namespace
@@ -64,6 +66,7 @@ void SkiaWindowX11::onPaint(const gfx::Rect& rc)
   }
 #endif
 
+  auto* x11 = X11::instance();
   auto surface = static_cast<SkiaSurface*>(this->surface());
   const SkBitmap& bitmap = surface->bitmap();
 
@@ -71,7 +74,7 @@ void SkiaWindowX11::onPaint(const gfx::Rect& rc)
   if (scale == 1) {
     XImage image;
     if (convert_skia_bitmap_to_ximage(bitmap, image)) {
-      XPutImage(x11display(), x11window(), gc(), &image, rc.x, rc.y, rc.x, rc.y, rc.w, rc.h);
+      x11->XPutImage(x11display(), x11window(), gc(), &image, rc.x, rc.y, rc.x, rc.y, rc.w, rc.h);
     }
   }
   else {
@@ -106,7 +109,7 @@ void SkiaWindowX11::onPaint(const gfx::Rect& rc)
 
       XImage image;
       if (convert_skia_bitmap_to_ximage(scaled, image)) {
-        XPutImage(x11display(), x11window(), gc(), &image, 0, 0, rc.x, rc.y, rc.w, rc.h);
+        x11->XPutImage(x11display(), x11window(), gc(), &image, 0, 0, rc.x, rc.y, rc.w, rc.h);
       }
     }
   }

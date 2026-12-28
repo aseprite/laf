@@ -19,48 +19,8 @@
 
 namespace os {
 
-XInput::~XInput()
+void XInput::onLoad(::Display* display)
 {
-  if (m_xi) {
-    base::unload_dll(m_xi);
-    m_xi = nullptr;
-  }
-}
-
-void XInput::load(::Display* display)
-{
-  int majorOpcode;
-  int firstEvent;
-  int firstError;
-
-  // Check that the XInputExtension is available.
-  if (!XQueryExtension(display, "XInputExtension", &majorOpcode, &firstEvent, &firstError))
-    return;
-
-  m_xi = base::load_dll("libXi.so");
-  if (!m_xi)
-    m_xi = base::load_dll("libXi.so.6");
-  if (!m_xi) {
-    LOG("XI: Error loading libXi.so library\n");
-    return;
-  }
-
-  XListInputDevices = base::get_dll_proc<XListInputDevices_Func>(m_xi, "XListInputDevices");
-  XFreeDeviceList = base::get_dll_proc<XFreeDeviceList_Func>(m_xi, "XFreeDeviceList");
-  XOpenDevice = base::get_dll_proc<XOpenDevice_Func>(m_xi, "XOpenDevice");
-  XCloseDevice = base::get_dll_proc<XCloseDevice_Func>(m_xi, "XCloseDevice");
-  XSelectExtensionEvent = base::get_dll_proc<XSelectExtensionEvent_Func>(m_xi,
-                                                                         "XSelectExtensionEvent");
-
-  if (!XListInputDevices || !XFreeDeviceList || !XOpenDevice || !XCloseDevice ||
-      !XSelectExtensionEvent) {
-    base::unload_dll(m_xi);
-    m_xi = nullptr;
-
-    LOG("XI: Error loading functions from libXi.so\n");
-    return;
-  }
-
   int ndevices = 0;
   auto* devices = XListInputDevices(display, &ndevices);
   if (!devices)
@@ -69,6 +29,11 @@ void XInput::load(::Display* display)
   auto system = System::instance();
   ASSERT(system);
   if (!system)
+    return;
+
+  auto* x11 = X11::instance();
+  ASSERT(x11);
+  if (!x11)
     return;
 
   std::string userDefinedTablet = system->tabletOptions().detectStylusPattern;
@@ -145,11 +110,8 @@ void XInput::load(::Display* display)
   XFreeDeviceList(devices);
 }
 
-void XInput::unload(::Display* display)
+void XInput::onUnload(::Display* display)
 {
-  if (!m_xi)
-    return;
-
   for (XDevice* dev : m_openDevices)
     XCloseDevice(display, dev);
   m_openDevices.clear();
@@ -157,7 +119,7 @@ void XInput::unload(::Display* display)
 
 void XInput::selectExtensionEvents(::Display* display, ::Window window)
 {
-  if (!m_xi)
+  if (!handle())
     return;
 
   ASSERT(XSelectExtensionEvent);

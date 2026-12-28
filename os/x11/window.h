@@ -10,6 +10,7 @@
 #pragma once
 
 #include "base/time.h"
+#include "base/x11/xlib.h"
 #include "gfx/border.h"
 #include "gfx/color_space.h" // Include here avoid error with None
 #include "gfx/fwd.h"
@@ -21,10 +22,6 @@
 #include "os/screen.h"
 #include "os/surface_list.h"
 #include "os/window.h"
-
-#include <X11/Xatom.h>
-#include <X11/Xlib.h>
-#include <X11/Xutil.h>
 
 #include <cstring>
 #include <string>

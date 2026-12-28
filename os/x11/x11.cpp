@@ -13,6 +13,8 @@
 
 #include "base/debug.h"
 #include "base/log.h"
+#include "base/x11/xcursor.h"
+#include "base/x11/xrandr.h"
 #include "os/x11/event_queue.h"
 #include "os/x11/window.h"
 #include "os/x11/xinput.h"
@@ -21,10 +23,13 @@ namespace os {
 
 X11* X11::m_instance = nullptr;
 
-static int x11_error_handler(Display* display, XErrorEvent* ev)
+// static
+int X11::error_handler(Display* display, XErrorEvent* ev)
 {
-  char buf[256];
-  XGetErrorText(display, ev->error_code, buf, sizeof(buf));
+  char buf[256] = {};
+  if (m_instance)
+    m_instance->XGetErrorText(display, ev->error_code, buf, sizeof(buf));
+
   LOG(ERROR, "X Error of failed request:  %d - %s \n", ev->error_code, buf);
   LOG(ERROR, "  Major opcode of failed request:  %d\n", ev->request_code);
   if (ev->minor_code)
@@ -52,7 +57,7 @@ X11::X11()
   XInitThreads();
 
   // Don't call exit(1) in case of error
-  XSetErrorHandler(x11_error_handler);
+  XSetErrorHandler(X11::error_handler);
 
   m_display = XOpenDisplay(nullptr);
   m_xim = XOpenIM(m_display, nullptr, nullptr, nullptr);
@@ -76,6 +81,10 @@ X11::~X11()
     if (m_xinput)
       m_xinput->unload(m_display);
     XCloseDisplay(m_display);
+
+    m_xinput.reset();
+    m_xcursor.reset();
+    m_xrandr.reset();
   }
   m_instance = nullptr;
 }
@@ -84,9 +93,23 @@ XInput* X11::xinput()
 {
   if (!m_xinput) {
     m_xinput = std::make_unique<XInput>();
-    m_xinput->load(m_display);
+    m_xinput->load(this, m_display);
   }
   return m_xinput.get();
+}
+
+base::x11::Xcursor* X11::xcursor()
+{
+  if (!m_xcursor)
+    m_xcursor = std::make_unique<base::x11::Xcursor>();
+  return m_xcursor.get();
+}
+
+base::x11::Xrandr* X11::xrandr()
+{
+  if (!m_xrandr)
+    m_xrandr = std::make_unique<base::x11::Xrandr>();
+  return m_xrandr.get();
 }
 
 MonitorsX11* X11::monitors()
