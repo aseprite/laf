@@ -49,6 +49,12 @@ private:
 std::array<CursorRef, int(NativeCursor::Cursors)> g_nativeCursors;
 std::unique_ptr<XCursorImageX11> g_cachedCursorImage;
 
+SystemX11::SystemX11()
+{
+  // Load X11 libraries.
+  X11::instance();
+}
+
 SystemX11::~SystemX11()
 {
   g_nativeCursors.fill(nullptr);

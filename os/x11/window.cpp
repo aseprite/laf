@@ -254,13 +254,9 @@ void WindowX11::removeWindow(WindowX11* window)
   }
 }
 
-WindowX11::WindowX11(::Display* display, const WindowSpec& spec)
-  : m_display(display)
-  , m_gc(nullptr)
-  , m_xic(nullptr)
-  , m_scale(spec.scale())
+WindowX11::WindowX11(const WindowSpec& spec)
+  : m_scale(spec.scale())
   , m_lastMousePos(-1, -1)
-  , m_doubleClickButton(Event::NoneButton)
   , m_borderless(spec.borderless())
   , m_closable(spec.closable())
   , m_maximizable(spec.maximizable())
@@ -269,6 +265,8 @@ WindowX11::WindowX11(::Display* display, const WindowSpec& spec)
   , m_transparent(spec.transparent())
 {
   auto* x11 = X11::instance();
+
+  m_display = x11->display();
 
   // Cache some atoms (TODO improve this to cache more atoms)
   if (!_NET_FRAME_EXTENTS) {
@@ -905,7 +903,7 @@ void WindowX11::invalidateRegion(const gfx::Region& rgn)
     gfx::Rect(bounds.x * m_scale, bounds.y * m_scale, bounds.w * m_scale, bounds.h * m_scale));
 }
 
-bool WindowX11::setCursor(NativeCursor nativeCursor)
+bool WindowX11::onSetCursor(NativeCursor nativeCursor)
 {
   const CursorRef cursor = SystemX11::instance()->getNativeCursor(nativeCursor);
   if (cursor)
@@ -913,7 +911,7 @@ bool WindowX11::setCursor(NativeCursor nativeCursor)
   return false;
 }
 
-bool WindowX11::setCursor(const CursorRef& cursor)
+bool WindowX11::onSetCursor(const CursorRef& cursor)
 {
   ASSERT(cursor);
   if (!cursor)

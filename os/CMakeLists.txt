@@ -56,16 +56,24 @@ elseif(APPLE)
 else()
   find_library(OPENGL_LIBRARY opengl NAMES GL)
 
-  list(APPEND LAF_OS_SOURCES
-    x11/dnd.cpp
-    x11/event_queue.cpp
-    x11/keys.cpp
-    x11/monitor.cpp
-    x11/screen.cpp
-    x11/system.cpp
-    x11/window.cpp
-    x11/x11.cpp
-    x11/xinput.cpp)
+  if(LAF_WITH_WAYLAND)
+    list(APPEND LAF_OS_SOURCES
+      wl/system.cpp
+      wl/window.cpp)
+  endif()
+
+  if(LAF_WITH_X11)
+    list(APPEND LAF_OS_SOURCES
+      x11/dnd.cpp
+      x11/event_queue.cpp
+      x11/keys.cpp
+      x11/monitor.cpp
+      x11/screen.cpp
+      x11/system.cpp
+      x11/window.cpp
+      x11/x11.cpp
+      x11/xinput.cpp)
+  endif()
 endif()
 
 ######################################################################
@@ -79,8 +87,7 @@ if(LAF_BACKEND STREQUAL "skia")
     skia/skia_color_space.cpp
     skia/skia_gpu_context.cpp
     skia/skia_surface.cpp
-    skia/skia_system.cpp
-    skia/skia_window.cpp)
+    skia/skia_system.cpp)
   if(WIN32)
     list(APPEND LAF_OS_SOURCES
       skia/skia_window_win.cpp)
@@ -88,8 +95,14 @@ if(LAF_BACKEND STREQUAL "skia")
     list(APPEND LAF_OS_SOURCES
       skia/skia_window_osx.mm)
   else()
-    list(APPEND LAF_OS_SOURCES
-      skia/skia_window_x11.cpp)
+    if(LAF_WITH_WAYLAND)
+      list(APPEND LAF_OS_SOURCES
+        skia/skia_window_wl.cpp)
+    endif()
+    if(LAF_WITH_X11)
+      list(APPEND LAF_OS_SOURCES
+        skia/skia_window_x11.cpp)
+    endif()
   endif()
 endif()
 
@@ -140,16 +153,23 @@ elseif(APPLE)
     # Use Automatic Reference Counting
     -fobjc-arc)
 else()
-  find_package(X11 REQUIRED)
-  target_include_directories(laf-os PRIVATE ${X11_INCLUDE_DIR})
-  if(NOT X11_Xcursor_FOUND)
-    message(FATAL_ERROR "Xcursor library not found")
+  if(LAF_WITH_WAYLAND)
+    target_compile_definitions(laf-os PUBLIC LAF_WAYLAND)
   endif()
-  if(NOT X11_Xinput_FOUND)
-    message(FATAL_ERROR "Xinput library not found")
-  endif()
-  if(NOT X11_Xrandr_FOUND)
-    message(FATAL_ERROR "Xrandr library not found")
+
+  if(LAF_WITH_X11)
+    find_package(X11 REQUIRED)
+    target_include_directories(laf-os PRIVATE ${X11_INCLUDE_DIR})
+    if(NOT X11_Xcursor_FOUND)
+      message(FATAL_ERROR "Xcursor library not found")
+    endif()
+    if(NOT X11_Xinput_FOUND)
+      message(FATAL_ERROR "Xinput library not found")
+    endif()
+    if(NOT X11_Xrandr_FOUND)
+      message(FATAL_ERROR "Xrandr library not found")
+    endif()
+    target_compile_definitions(laf-os PUBLIC LAF_X11)
   endif()
 
   if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")

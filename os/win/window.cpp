@@ -679,7 +679,7 @@ void WindowWin::onSetDragTarget()
   }
 }
 
-bool WindowWin::setCursor(NativeCursor cursor)
+bool WindowWin::onSetCursor(NativeCursor cursor)
 {
   HCURSOR hcursor = NULL;
 
@@ -710,7 +710,7 @@ bool WindowWin::setCursor(NativeCursor cursor)
   return setCursor(hcursor, nullptr);
 }
 
-bool WindowWin::setCursor(const CursorRef& cursor)
+bool WindowWin::onSetCursor(const CursorRef& cursor)
 {
   ASSERT(cursor);
   if (!cursor)
@@ -718,8 +718,7 @@ bool WindowWin::setCursor(const CursorRef& cursor)
 
   if (cursor->nativeHandle())
     return setCursor((HCURSOR)cursor->nativeHandle(), cursor);
-  else
-    return setCursor(nullptr, nullptr); // Like NativeCursor::Hidden
+  return setCursor(nullptr, nullptr); // Like NativeCursor::Hidden
 }
 
 void WindowWin::performWindowAction(const WindowAction action, const Event* event)

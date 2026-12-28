@@ -17,7 +17,6 @@
 #include "os/gl/gl_context_glx.h"
 #include "os/skia/skia_surface.h"
 #include "os/skia/skia_system.h"
-#include "os/skia/skia_window.h"
 #include "os/system.h"
 #include "os/x11/x11.h"
 
@@ -50,9 +49,10 @@ bool convert_skia_bitmap_to_ximage(const SkBitmap& bitmap, XImage& image)
 
 } // anonymous namespace
 
-SkiaWindowX11::SkiaWindowX11(const WindowSpec& spec) : Base(X11::instance()->display(), spec)
+SkiaWindowX11::SkiaWindowX11(const WindowSpec& spec) : Base(spec)
 {
   initColorSpace();
+  initSurface();
 }
 
 void SkiaWindowX11::onPaint(const gfx::Rect& rc)

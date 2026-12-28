@@ -21,7 +21,7 @@
 
 namespace os {
 
-X11* X11::m_instance = nullptr;
+std::unique_ptr<X11> X11::m_instance;
 
 // static
 int X11::error_handler(Display* display, XErrorEvent* ev)
@@ -41,15 +41,13 @@ int X11::error_handler(Display* display, XErrorEvent* ev)
 // static
 X11* X11::instance()
 {
-  ASSERT(m_instance);
-  return m_instance;
+  if (!m_instance)
+    m_instance = std::make_unique<X11>();
+  return m_instance.get();
 }
 
 X11::X11()
 {
-  ASSERT(m_instance == nullptr);
-  m_instance = this;
-
   // TODO We shouldn't need to call this function (because we
   // shouldn't be using the m_display from different threads), but
   // it might be necessary?
@@ -65,8 +63,6 @@ X11::X11()
 
 X11::~X11()
 {
-  ASSERT(m_instance == this);
-
   // Before closing the X11 display connection, there shouldn't be
   // more windows opened and the event queue (which store
   // Event+WindowRef) should be empty. CommonSystem() dtor clears the
@@ -86,7 +82,6 @@ X11::~X11()
     m_xcursor.reset();
     m_xrandr.reset();
   }
-  m_instance = nullptr;
 }
 
 XInput* X11::xinput()

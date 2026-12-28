@@ -20,6 +20,8 @@ public:
   SystemWin();
   ~SystemWin();
 
+  Type type() const override { return Type::Windows; }
+
   void setAppMode(AppMode appMode) override;
 
   WinAPI& winApi() { return m_winApi; }

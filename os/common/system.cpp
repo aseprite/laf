@@ -17,6 +17,9 @@
 
 #include "base/debug.h"
 
+#include <cstdlib>
+#include <cstring>
+
 namespace os {
 
 // Weak reference to the unique system instance. This is destroyed by
@@ -26,7 +29,8 @@ static System* g_instance = nullptr;
 // Flag to know if the intance is already being destroyed, so we
 // cannot add a ref to it, i.e. calling System::instance() is illegal
 // if this flag is true.
-static bool g_is_being_destroyed = false;
+enum class SystemStage : uint8_t { Uninitialized, Created, Destroying, Destroyed };
+static SystemStage g_stage = SystemStage::Uninitialized;
 
 System* System::rawInstance()
 {
@@ -35,7 +39,7 @@ System* System::rawInstance()
 
 SystemRef System::instance()
 {
-  ASSERT(!g_is_being_destroyed);
+  ASSERT(g_stage == SystemStage::Created);
   if (g_instance)
     return AddRef(g_instance);
   return nullptr;
@@ -43,8 +47,6 @@ SystemRef System::instance()
 
 SystemRef System::make()
 {
-  ASSERT(!g_instance);
-
   SystemRef ref;
 #if LAF_SKIA
   ref = System::makeSkia();
@@ -56,29 +58,42 @@ SystemRef System::make()
   if (!ref)
     ref = System::makeOSX();
 #elif LAF_LINUX
-  if (!ref)
-    ref = System::makeX11();
+  {
+  #if LAF_WAYLAND
+    if (!ref) {
+      const char* session = std::getenv("XDG_SESSION_TYPE");
+      if (session && std::strcmp(session, "wayland") == 0)
+        ref = System::makeWayland();
+    }
+  #endif
+  #if LAF_X11
+    if (!ref)
+      ref = System::makeX11();
+  #endif
+  }
 #endif
   if (!ref)
     ref = System::makeNone();
 
-  if (!g_instance)
-    g_instance = ref.get();
-
+  g_instance = ref.get();
   return ref;
 }
 
 CommonSystem::CommonSystem()
 {
-  g_is_being_destroyed = false;
+  g_stage = SystemStage::Created;
 }
 
 CommonSystem::~CommonSystem()
 {
   // destroyInstance() can be called multiple times by derived
   // classes.
-  if (g_instance == this)
+  if (g_instance == this) {
     destroyInstance();
+
+    ASSERT(!g_instance);
+    ASSERT(g_stage == SystemStage::Destroyed);
+  }
 }
 
 KeyModifiers CommonSystem::keyModifiers()
@@ -151,7 +166,7 @@ SurfaceRef CommonSystem::makeSurface(const clip::image& image)
   if (spec.bits_per_pixel != 32 && spec.bits_per_pixel != 24 && spec.bits_per_pixel != 16)
     return nullptr;
 
-  SurfaceRef surface = ((System*)this)->makeRgbaSurface(spec.width, spec.height);
+  SurfaceRef surface = makeRgbaSurface(spec.width, spec.height, nullptr);
   SurfaceFormatData sfd;
   surface->getFormat(&sfd);
 
@@ -196,12 +211,10 @@ void CommonSystem::destroyInstance()
 {
   // destroyInstance() can be called multiple times by derived
   // classes.
-  if (g_instance != this) {
-    ASSERT(g_is_being_destroyed);
+  if (g_stage != SystemStage::Created)
     return;
-  }
 
-  g_is_being_destroyed = true;
+  g_stage = SystemStage::Destroying;
 
   // We have to reset the list of all events to clear all possible
   // living WindowRef (so all window destructors are called at this
@@ -217,6 +230,7 @@ void CommonSystem::destroyInstance()
   eventQueue()->clearEvents();
 
   g_instance = nullptr;
+  g_stage = SystemStage::Destroyed;
 }
 
 } // namespace os

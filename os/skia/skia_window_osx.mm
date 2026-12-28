@@ -38,11 +38,12 @@
 
 namespace os {
 
-SkiaWindowOSX::SkiaWindowOSX(const WindowSpec& spec)
+SkiaWindowOSX::SkiaWindowOSX(const WindowSpec& spec) : Base(spec)
 {
   m_closing = false;
   createWindow(spec);
   initColorSpace();
+  initSurface();
 }
 
 SkiaWindowOSX::~SkiaWindowOSX()

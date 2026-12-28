@@ -33,7 +33,7 @@ class WindowSpec;
 
 class WindowX11 : public Window {
 public:
-  WindowX11(::Display* display, const WindowSpec& spec);
+  WindowX11(const WindowSpec& spec);
   ~WindowX11();
 
   os::ScreenRef screen() const override;
@@ -69,8 +69,8 @@ public:
   void releaseMouse() override;
   void setMousePosition(const gfx::Point& position) override;
   void invalidateRegion(const gfx::Region& rgn) override;
-  bool setCursor(NativeCursor cursor) override;
-  bool setCursor(const CursorRef& cursor) override;
+  bool onSetCursor(NativeCursor cursor) override;
+  bool onSetCursor(const CursorRef& cursor) override;
 
   void performWindowAction(WindowAction action, const Event* event) override;
 
@@ -80,7 +80,10 @@ public:
 
   NativeHandle nativeHandle() const override { return (NativeHandle)x11window(); }
 
-  void setTextInput(bool state, const gfx::Point& screenCaretPos = {}) { g_textInput = state; }
+  void setTextInput(bool state, const gfx::Point& screenCaretPos = {}) override
+  {
+    g_textInput = state;
+  }
 
   static bool textInput() { return g_textInput; }
 
@@ -107,10 +110,10 @@ private:
   static void addWindow(WindowX11* window);
   static void removeWindow(WindowX11* window);
 
-  ::Display* m_display;
+  ::Display* m_display = nullptr;
   ::Window m_window;
-  ::GC m_gc;
-  ::XIC m_xic;
+  ::GC m_gc = nullptr;
+  ::XIC m_xic = nullptr;
   int m_scale;
   gfx::Point m_lastMousePos;
   gfx::Rect m_lastConfigureRc;
@@ -125,7 +128,7 @@ private:
   bool m_transparent = false;
 
   // Double-click info
-  Event::MouseButton m_doubleClickButton;
+  Event::MouseButton m_doubleClickButton = Event::NoneButton;
   base::tick_t m_doubleClickTick = 0;
   gfx::Point m_doubleClickStartPos;
   static const int kDoubleClickThreshold = 8; // Pixels

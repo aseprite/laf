@@ -27,7 +27,7 @@ namespace os {
 class XInput;
 
 class X11 : public base::x11::Xlib {
-  static X11* m_instance;
+  static std::unique_ptr<X11> m_instance;
 
 public:
   static X11* instance();

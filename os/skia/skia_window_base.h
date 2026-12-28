@@ -25,13 +25,14 @@ class SkiaWindowBase : public T {
 public:
   using Base = SkiaWindowBase<T>;
 
-  template<typename... Args>
-  SkiaWindowBase(Args&&... args)
-    : T(std::forward<Args&&>(args)...)
+  SkiaWindowBase(const WindowSpec& spec)
+    : T(spec)
     , m_initialized(false)
     , m_surface(new SkiaSurface)
     , m_colorSpace(nullptr)
   {
+    this->setScale(spec.scale());
+    static_cast<Window*>(this)->setCursor(this->nativeCursor());
   }
 
   ~SkiaWindowBase()
@@ -229,7 +230,7 @@ public:
   }
 
 protected:
-  void initializeSurface()
+  void initSurface()
   {
     m_initialized = true;
     resetSkiaSurface();

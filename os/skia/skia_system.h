@@ -26,8 +26,8 @@
   #include "os/osx/system.h"
   #define SkiaSystemBase SystemOSX
 #elif LAF_LINUX
-  #include "os/x11/system.h"
-  #define SkiaSystemBase SystemX11
+  #include "os/common/system_proxy.h"
+  #define SkiaSystemBase SystemProxy
 #endif
 
 #include <algorithm>
@@ -60,7 +60,7 @@ public:
 
   SurfaceRef loadRgbaSurface(const char* filename) override { return loadSurface(filename); }
 
-  void setTextInput(bool state, const gfx::Point& screenCaretPos = {}) override;
+  void setTextInput(bool state, const gfx::Point& screenCaretPos) override;
 
   void listColorSpaces(std::vector<os::ColorSpaceRef>& list) override
   {
@@ -88,7 +88,7 @@ public:
   os::ColorSpaceRef windowsColorSpace() override { return m_windowCS; }
 
 private:
-  SkiaWindow* m_defaultWindow = nullptr;
+  Window* m_defaultWindow = nullptr;
   ColorSpaceRef m_windowCS;
 };
 

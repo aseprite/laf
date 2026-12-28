@@ -68,6 +68,8 @@ namespace os {
 
 class WindowOSX : public os::Window {
 public:
+  WindowOSX(const WindowSpec& spec);
+
   void createWindow(const os::WindowSpec& spec);
   void destroyWindow();
 
@@ -103,8 +105,8 @@ public:
   bool isVisible() const override;
   void setVisible(bool visible) override;
 
-  bool setCursor(NativeCursor cursor) override;
-  bool setCursor(const CursorRef& cursor) override;
+  bool onSetCursor(NativeCursor cursor) override;
+  bool onSetCursor(const CursorRef& cursor) override;
 
   void* nativeHandle() const override;
 

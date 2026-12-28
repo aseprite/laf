@@ -84,8 +84,8 @@ public:
   virtual gfx::Rect restoredFrame() const = 0;
 
   // Returns the real and current window's size (without scale applied).
-  virtual int width() const = 0;
-  virtual int height() const = 0;
+  int width() const;
+  int height() const;
   gfx::Rect bounds() const;
 
   // Returns the current window scale. Each pixel in the internal
@@ -145,9 +145,12 @@ public:
 
   virtual void setIcons(const SurfaceList& icons) {};
 
-  virtual NativeCursor nativeCursor() = 0;
-  virtual bool setCursor(NativeCursor cursor) = 0;
-  virtual bool setCursor(const CursorRef& cursor) = 0;
+  NativeCursor nativeCursor() { return m_nativeCursor; }
+  bool setCursor(NativeCursor cursor);
+  bool setCursor(const CursorRef& cursor);
+
+  virtual bool onSetCursor(NativeCursor cursor) = 0;
+  virtual bool onSetCursor(const CursorRef& cursor) = 0;
 
   // Sets the mouse position to the given point in surface coordinates.
   virtual void setMousePosition(const gfx::Point& position) = 0;
@@ -172,6 +175,10 @@ public:
   // window position (e.g. in the same monitor).
   virtual std::string getLayout() = 0;
   virtual void setLayout(const std::string& layout) = 0;
+
+  // Specifies that the user is (or isn't) in a text field, and the
+  // position of the text field to show the IME.
+  virtual void setTextInput(bool state, const gfx::Point& screenCaretPos = {}) {}
 
   // For Windows 8/10 only in tablet devices: Set to true if you
   // want to interpret one finger as the mouse movement and two
@@ -235,6 +242,7 @@ protected:
   virtual void onSetDragTarget() {}
 
 private:
+  NativeCursor m_nativeCursor = NativeCursor::Arrow;
   void* m_userData;
   DragTarget* m_dragTarget = nullptr;
 };

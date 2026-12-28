@@ -61,14 +61,14 @@ public:
   void captureMouse() override;
   void releaseMouse() override;
   void setMousePosition(const gfx::Point& position) override;
-  bool setCursor(NativeCursor cursor) override;
-  bool setCursor(const CursorRef& cursor) override;
+  bool onSetCursor(NativeCursor cursor) override;
+  bool onSetCursor(const CursorRef& cursor) override;
   void performWindowAction(const WindowAction action, const Event* event) override;
   void invalidateRegion(const gfx::Region& rgn) override;
   std::string getLayout() override;
 
   void setLayout(const std::string& layout) override;
-  void setTextInput(bool state, const gfx::Point& screenCaretPos = {});
+  void setTextInput(bool state, const gfx::Point& screenCaretPos) override;
   void setInterpretOneFingerGestureAsMouseMovement(bool state) override;
   void onTabletOptionsChange();
 

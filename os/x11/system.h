@@ -21,7 +21,10 @@ class SystemX11 : public CommonSystem {
 public:
   static Ref<SystemX11> instance() { return Ref<SystemX11>(System::instance()); }
 
+  SystemX11();
   ~SystemX11();
+
+  Type type() const override { return Type::X11; }
 
   void setTabletOptions(const TabletOptions& options) override { m_tabletOptions = options; }
   TabletOptions tabletOptions() const override { return m_tabletOptions; }
