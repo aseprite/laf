@@ -1,5 +1,5 @@
 // LAF OS Library
-// Copyright (C) 2019-2025  Igara Studio S.A.
+// Copyright (C) 2019-present  Igara Studio S.A.
 // Copyright (C) 2012-2018  David Capello
 //
 // This file is released under the terms of the MIT license.
@@ -73,7 +73,7 @@ public:
   os::ColorSpaceRef windowsColorSpace() override { return nullptr; }
 
 protected:
-  void destroyInstance();
+  void destroyInstance() override;
 
 private:
   std::string m_appName;

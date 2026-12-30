@@ -15,9 +15,6 @@
 #include <string>
 #include <vector>
 
-#pragma push_macro("None")
-#undef None // Undefine the X11 None macro
-
 namespace gfx {
 
 class ColorSpace;
@@ -122,7 +119,5 @@ private:
 };
 
 } // namespace gfx
-
-#pragma pop_macro("None")
 
 #endif

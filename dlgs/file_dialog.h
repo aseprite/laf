@@ -1,5 +1,5 @@
 // laf-dlgs
-// Copyright (c) 2020-2024  Igara Studio S.A.
+// Copyright (c) 2020-present  Igara Studio S.A.
 // Copyright (c) 2015-2018  David Capello
 //
 // This file is released under the terms of the MIT license.
@@ -15,6 +15,12 @@
 #include <string>
 #include <utility>
 #include <vector>
+
+#if LAF_LINUX
+namespace base::x11 {
+class Xlib;
+}
+#endif
 
 namespace dlgs {
 class FileDialog;
@@ -62,6 +68,7 @@ public:
 #if LAF_LINUX
     // Connection to the X11 server (the Display* pointer returned by
     // XOpenDisplay()).
+    base::x11::Xlib* x11lib = nullptr;
     void* x11display = nullptr;
     enum class Backend : uint8_t { Autodetect, KDialog, Zenity };
     Backend backend = Backend::Autodetect;

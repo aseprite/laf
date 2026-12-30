@@ -56,16 +56,24 @@ elseif(APPLE)
 else()
   find_library(OPENGL_LIBRARY opengl NAMES GL)
 
-  list(APPEND LAF_OS_SOURCES
-    x11/dnd.cpp
-    x11/event_queue.cpp
-    x11/keys.cpp
-    x11/monitor.cpp
-    x11/screen.cpp
-    x11/system.cpp
-    x11/window.cpp
-    x11/x11.cpp
-    x11/xinput.cpp)
+  if(LAF_WITH_WAYLAND)
+    list(APPEND LAF_OS_SOURCES
+      wl/system.cpp
+      wl/window.cpp)
+  endif()
+
+  if(LAF_WITH_X11)
+    list(APPEND LAF_OS_SOURCES
+      x11/dnd.cpp
+      x11/event_queue.cpp
+      x11/keys.cpp
+      x11/monitor.cpp
+      x11/screen.cpp
+      x11/system.cpp
+      x11/window.cpp
+      x11/x11.cpp
+      x11/xinput.cpp)
+  endif()
 endif()
 
 ######################################################################
@@ -79,8 +87,7 @@ if(LAF_BACKEND STREQUAL "skia")
     skia/skia_color_space.cpp
     skia/skia_gpu_context.cpp
     skia/skia_surface.cpp
-    skia/skia_system.cpp
-    skia/skia_window.cpp)
+    skia/skia_system.cpp)
   if(WIN32)
     list(APPEND LAF_OS_SOURCES
       skia/skia_window_win.cpp)
@@ -88,8 +95,14 @@ if(LAF_BACKEND STREQUAL "skia")
     list(APPEND LAF_OS_SOURCES
       skia/skia_window_osx.mm)
   else()
-    list(APPEND LAF_OS_SOURCES
-      skia/skia_window_x11.cpp)
+    if(LAF_WITH_WAYLAND)
+      list(APPEND LAF_OS_SOURCES
+        skia/skia_window_wl.cpp)
+    endif()
+    if(LAF_WITH_X11)
+      list(APPEND LAF_OS_SOURCES
+        skia/skia_window_x11.cpp)
+    endif()
   endif()
 endif()
 
@@ -106,9 +119,10 @@ if(LAF_DEBUG_GPU)
   target_compile_definitions(laf-os PUBLIC LAF_DEBUG_GPU)
 endif()
 
-set(LAF_OS_PLATFORM_LIBS ${OPENGL_LIBRARY})
+target_link_libraries(laf-os ${OPENGL_LIBRARY})
+
 if(WIN32)
-  list(APPEND LAF_OS_PLATFORM_LIBS
+  target_link_libraries(laf-os
     kernel32 user32 gdi32 comdlg32 ole32 winmm
     shlwapi psapi wininet comctl32 dbghelp dwmapi
     msimg32)
@@ -116,8 +130,7 @@ if(WIN32)
   # Support IME to input CJK characters
   IF (LAF_WITH_IME)
     target_compile_definitions(laf-os PUBLIC LAF_WITH_IME)
-    list(APPEND LAF_OS_PLATFORM_LIBS
-      imm32)
+    target_link_libraries(laf-os imm32)
   endif()
 
   # Don't define min/max() macros when including <windows.h>
@@ -127,7 +140,7 @@ if(WIN32)
   target_include_directories(laf-os PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../third_party)
 elseif(APPLE)
   if(COCOA_LIBRARY)
-    list(APPEND LAF_OS_PLATFORM_LIBS
+    target_link_libraries(laf-os
       ${COCOA_LIBRARY}
       ${CARBON_LIBRARY})
   endif()
@@ -140,31 +153,29 @@ elseif(APPLE)
     # Use Automatic Reference Counting
     -fobjc-arc)
 else()
-  find_package(Threads REQUIRED)
-  list(APPEND LAF_OS_PLATFORM_LIBS ${CMAKE_THREAD_LIBS_INIT})
+  if(LAF_WITH_WAYLAND)
+    target_compile_definitions(laf-os PUBLIC LAF_WAYLAND)
+  endif()
 
-  find_package(X11 REQUIRED)
-  target_include_directories(laf-os PRIVATE ${X11_INCLUDE_DIR})
-  list(APPEND LAF_OS_PLATFORM_LIBS ${X11_LIBRARIES})
-  if(NOT X11_Xcursor_FOUND)
-    message(FATAL_ERROR "Xcursor library not found")
+  if(LAF_WITH_X11)
+    find_package(X11 REQUIRED)
+    target_include_directories(laf-os PRIVATE ${X11_INCLUDE_DIR})
+    if(NOT X11_Xcursor_FOUND)
+      message(FATAL_ERROR "Xcursor library not found")
+    endif()
+    if(NOT X11_Xinput_FOUND)
+      message(FATAL_ERROR "Xinput library not found")
+    endif()
+    if(NOT X11_Xrandr_FOUND)
+      message(FATAL_ERROR "Xrandr library not found")
+    endif()
+    target_compile_definitions(laf-os PUBLIC LAF_X11)
   endif()
-  if(NOT X11_Xinput_FOUND)
-    message(FATAL_ERROR "Xinput library not found")
-  endif()
-  if(NOT X11_Xrandr_FOUND)
-    message(FATAL_ERROR "Xrandr library not found")
-  endif()
-  list(APPEND LAF_OS_PLATFORM_LIBS ${X11_Xcursor_LIB} ${X11_Xrandr_LIB})
-
-  check_library_exists(X11 XOpenIM "${X11_LIB_SEARCH_PATH}" XIM_FOUND)
 
   if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
     target_compile_options(laf-os PRIVATE -Werror=suggest-override)
   endif()
 endif()
-
-target_link_libraries(laf-os ${LAF_OS_PLATFORM_LIBS})
 
 if(LAF_BACKEND STREQUAL "skia")
   target_link_libraries(laf-os skia)

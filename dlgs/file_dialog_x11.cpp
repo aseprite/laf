@@ -1,5 +1,5 @@
 // laf-dlgs
-// Copyright (C) 2023-2024  Igara Studio S.A.
+// Copyright (C) 2023-present  Igara Studio S.A.
 //
 // This file is released under the terms of the MIT license.
 // Read LICENSE.txt for more information.
@@ -14,8 +14,7 @@
 #include "base/fs.h"
 #include "base/log.h"
 #include "base/split_string.h"
-
-#include <X11/Xlib.h>
+#include "base/x11/xlib.h"
 
 #include <array>
 #include <cstdio> // popen/pclose()
@@ -52,7 +51,11 @@ public:
     KDialog, // Used for KDE
   };
 
-  FileDialogX11(const Spec& spec) { m_display = (Display*)spec.x11display; }
+  FileDialogX11(const Spec& spec)
+  {
+    m_x11 = spec.x11lib;
+    m_display = (Display*)spec.x11display;
+  }
 
   std::string fileName() override { return m_filename; }
 
@@ -140,8 +143,8 @@ public:
 
         // Flushes pending events to the X Server, so that input does not
         // get stuck when opening a pipe to zenity.
-        if (m_display)
-          XFlush(m_display);
+        if (m_display && m_x11)
+          m_x11->XFlush(m_display);
 
         // Here we run the command and get a handle to read its
         // stdout.
@@ -300,6 +303,7 @@ public:
   }
 
 private:
+  base::x11::Xlib* m_x11 = nullptr;
   Display* m_display = nullptr;
   std::string m_filename;
   base::paths m_filenames;

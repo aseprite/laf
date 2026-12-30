@@ -51,6 +51,15 @@ public:
 };
 
 class System : public RefCount {
+public:
+  enum class Type : uint8_t {
+    None,
+    Windows,
+    OSX,
+    Wayland,
+    X11,
+  };
+
 protected:
   virtual ~System() {}
 
@@ -69,11 +78,20 @@ public:
   [[nodiscard]] static SystemRef makeOSX();
 #endif
 #if LAF_LINUX
+  #if LAF_WAYLAND
+  [[nodiscard]] static SystemRef makeWayland();
+  #endif
+  #if LAF_X11
   [[nodiscard]] static SystemRef makeX11();
+  #endif
 #endif
 #if LAF_SKIA
   [[nodiscard]] static SystemRef makeSkia();
 #endif
+
+  virtual Type type() const { return Type::None; }
+
+  virtual void destroyInstance() {}
 
   // The app name is used in several places.
   //

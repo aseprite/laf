@@ -31,7 +31,7 @@ public:
 
   std::string getLayout() override { return ""; }
   void setLayout(const std::string& layout) override {}
-  void setTextInput(bool state, const gfx::Point& screenCaretPos = {});
+  void setTextInput(bool state, const gfx::Point& screenCaretPos) override;
 
   // WindowOSX overrides
   void onClose() override;

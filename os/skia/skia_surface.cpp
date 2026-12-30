@@ -851,7 +851,7 @@ bool SkiaSurface::uploadBitmapAsTexture() const
   SkImageInfo ii = m_bitmap.info();
   sk_sp<SkImage> image = m_bitmap.asImage();
 
-  auto* gpuCtx = static_cast<SkiaSystem*>(System::instance().get())->gpuContext();
+  auto* gpuCtx = System::instance()->gpuContext();
   if (!gpuCtx)
     return false;
 

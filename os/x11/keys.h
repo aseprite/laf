@@ -10,7 +10,6 @@
 
 #include "gfx/color_space.h" // Include here avoid error with None
 #include "os/keys.h"
-#include <X11/X.h>
 
 namespace os {
 

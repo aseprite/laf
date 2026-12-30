@@ -8,8 +8,8 @@
 #define OS_X11_MOUSE_INCLUDED
 #pragma once
 
+#include "base/x11/xlib.h"
 #include "os/event.h"
-#include <X11/X.h>
 
 namespace os {
 

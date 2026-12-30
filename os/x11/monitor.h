@@ -2,19 +2,20 @@
 #define OS_X11_MONITOR_INCLUDED
 #pragma once
 
+#include "base/x11/xlib.h"
+#include "base/x11/xrandr.h"
 #include "gfx/fwd.h"
 #include "os/screen.h"
 
-#include <X11/extensions/Xrandr.h>
 #include <memory>
 
 namespace os {
 
 struct MonitorCloser {
-  void operator()(XRRMonitorInfo* monitors) const noexcept { XRRFreeMonitors(monitors); }
+  void operator()(XRRMonitorInfo* monitors) const noexcept;
 };
 
-typedef std::unique_ptr<XRRMonitorInfo, MonitorCloser> unique_monitors_ptr;
+using unique_monitors_ptr = std::unique_ptr<XRRMonitorInfo, MonitorCloser>;
 
 class MonitorsX11 {
 public:

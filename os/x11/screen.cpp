@@ -10,14 +10,12 @@
 
 #include "os/x11/screen.h"
 
+#include "base/x11/xlib.h"
 #include "os/system.h"
 #include "os/x11/monitor.h"
 #include "os/x11/x11.h"
 
 #include "gfx/rect_io.h"
-
-#include <X11/Xatom.h>
-#include <X11/extensions/Xrandr.h>
 
 namespace os {
 
@@ -25,7 +23,7 @@ ScreenX11::ScreenX11(const int monitorNum) : m_monitorNum(monitorNum)
 {
   auto* x11 = X11::instance();
   auto* x11display = x11->display();
-  ::Window root = XDefaultRootWindow(x11display);
+  ::Window root = x11->XDefaultRootWindow(x11display);
   MonitorsX11* monitors = X11::instance()->monitors();
   int nmonitors = monitors->numMonitors();
 
@@ -40,11 +38,11 @@ ScreenX11::ScreenX11(const int monitorNum) : m_monitorNum(monitorNum)
     m_isPrimary = (monitor.primary ? true : false);
   }
   else {
-    const int screen = XDefaultScreen(x11display);
+    const int screen = x11->XDefaultScreen(x11display);
     nmonitors = 1; // Use _NET_WORKAREA
     m_bounds.x = m_bounds.y = 0;
-    m_bounds.w = XDisplayWidth(x11display, screen);
-    m_bounds.h = XDisplayHeight(x11display, screen);
+    m_bounds.w = x11->XDisplayWidth(x11display, screen);
+    m_bounds.h = x11->XDisplayHeight(x11display, screen);
     m_workarea = m_bounds;
     m_isPrimary = true;
   }
@@ -57,27 +55,27 @@ ScreenX11::ScreenX11(const int monitorNum) : m_monitorNum(monitorNum)
 
   // _NET_WORKAREA works correctly when we have just one monitor.
   if (nmonitors == 1) {
-    Atom _NET_WORKAREA = XInternAtom(x11display, "_NET_WORKAREA", False);
+    Atom _NET_WORKAREA = x11->XInternAtom(x11display, "_NET_WORKAREA", False);
     unsigned long* prop;
-    int res = XGetWindowProperty(x11display,
-                                 root,
-                                 _NET_WORKAREA,
-                                 0,
-                                 4,
-                                 False,
-                                 XA_CARDINAL,
-                                 &actual_type,
-                                 &actual_format,
-                                 &nitems,
-                                 &bytes_after,
-                                 (unsigned char**)&prop);
+    int res = x11->XGetWindowProperty(x11display,
+                                      root,
+                                      _NET_WORKAREA,
+                                      0,
+                                      4,
+                                      False,
+                                      XA_CARDINAL,
+                                      &actual_type,
+                                      &actual_format,
+                                      &nitems,
+                                      &bytes_after,
+                                      (unsigned char**)&prop);
     if (res == Success && nitems == 4) {
       wa.x = prop[0];
       wa.y = prop[1];
       wa.w = prop[2];
       wa.h = prop[3];
       m_workarea = wa;
-      XFree(prop);
+      x11->XFree(prop);
     }
   }
   // It looks like there is no standard way to get the workarea
@@ -85,20 +83,20 @@ ScreenX11::ScreenX11(const int monitorNum) : m_monitorNum(monitorNum)
   // the _GTK_WORKAREAS_D0 property which solves the issue for GNOME
   // desktops.
   else if (nmonitors >= 2) {
-    Atom _GTK_WORKAREAS_D0 = XInternAtom(x11display, "_GTK_WORKAREAS_D0", False);
+    Atom _GTK_WORKAREAS_D0 = x11->XInternAtom(x11display, "_GTK_WORKAREAS_D0", False);
     unsigned long* prop;
-    int res = XGetWindowProperty(x11display,
-                                 root,
-                                 _GTK_WORKAREAS_D0,
-                                 0,
-                                 4 * nmonitors,
-                                 False,
-                                 XA_CARDINAL,
-                                 &actual_type,
-                                 &actual_format,
-                                 &nitems,
-                                 &bytes_after,
-                                 (unsigned char**)&prop);
+    int res = x11->XGetWindowProperty(x11display,
+                                      root,
+                                      _GTK_WORKAREAS_D0,
+                                      0,
+                                      4 * nmonitors,
+                                      False,
+                                      XA_CARDINAL,
+                                      &actual_type,
+                                      &actual_format,
+                                      &nitems,
+                                      &bytes_after,
+                                      (unsigned char**)&prop);
     if (res == Success && nitems == 4 * nmonitors) {
       for (int i = 0; i < nmonitors; ++i) {
         wa.x = prop[4 * i];
@@ -113,7 +111,7 @@ ScreenX11::ScreenX11(const int monitorNum) : m_monitorNum(monitorNum)
           break;
         }
       }
-      XFree(prop);
+      x11->XFree(prop);
     }
   }
 }

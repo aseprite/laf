@@ -1,5 +1,5 @@
 // LAF OS Library
-// Copyright (C) 2019-2025  Igara Studio S.A.
+// Copyright (C) 2019-present  Igara Studio S.A.
 //
 // This file is released under the terms of the MIT license.
 // Read LICENSE.txt for more information.
@@ -18,14 +18,35 @@
 
 namespace os {
 
+int Window::width() const
+{
+  return clientSize().w;
+}
+
+int Window::height() const
+{
+  return clientSize().h;
+}
+
 gfx::Rect Window::bounds() const
 {
-  return gfx::Rect(0, 0, width(), height());
+  return gfx::Rect(clientSize());
 }
 
 void Window::invalidate()
 {
   invalidateRegion(gfx::Region(bounds()));
+}
+
+bool Window::setCursor(NativeCursor cursor)
+{
+  m_nativeCursor = cursor;
+  return onSetCursor(cursor);
+}
+
+bool Window::setCursor(const CursorRef& cursor)
+{
+  return onSetCursor(cursor);
 }
 
 gfx::Point Window::pointToScreen(const gfx::Point& clientPosition) const

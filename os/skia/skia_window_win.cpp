@@ -15,7 +15,6 @@
 #include "gfx/region.h"
 #include "os/event.h"
 #include "os/event_queue.h"
-#include "os/skia/skia_window.h"
 #include "os/system.h"
 
 #include "os/win/window_dde.h"
@@ -26,9 +25,10 @@
 
 namespace os {
 
-SkiaWindowWin::SkiaWindowWin(const WindowSpec& spec) : SkiaWindowBase<WindowWin>(spec)
+SkiaWindowWin::SkiaWindowWin(const WindowSpec& spec) : Base(spec)
 {
   initColorSpace();
+  initSurface();
 }
 
 void SkiaWindowWin::onPaint(HDC hdc)

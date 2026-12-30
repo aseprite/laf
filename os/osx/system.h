@@ -34,6 +34,8 @@ public:
   SystemOSX() : m_menus(nullptr) {}
   ~SystemOSX();
 
+  Type type() const override { return Type::OSX; }
+
   void setAppMode(AppMode appMode) override { AppOSX::instance()->setAppMode(appMode); }
 
   void markCliFileAsProcessed(const std::string& fn) override

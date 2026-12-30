@@ -23,7 +23,7 @@ function(laf_find_tests dir dependencies)
         PROPERTIES LINK_FLAGS -ENTRY:"mainCRTStartup")
     endif()
 
-    target_link_libraries(${testname} gtest ${ARGV} ${LAF_OS_PLATFORM_LIBS})
+    target_link_libraries(${testname} gtest ${ARGV})
 
     if(extra_definitions)
       set_target_properties(${testname}

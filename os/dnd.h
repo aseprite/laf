@@ -16,9 +16,6 @@
 
 #include <memory>
 
-#pragma push_macro("None")
-#undef None // Undefine the X11 None macro
-
 namespace os {
 
 SurfaceRef default_decode_png(const uint8_t* buf, uint32_t len);
@@ -134,7 +131,5 @@ public:
 };
 
 } // namespace os
-
-#pragma pop_macro("None")
 
 #endif

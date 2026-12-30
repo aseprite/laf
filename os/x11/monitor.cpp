@@ -5,19 +5,31 @@
 #include "os/x11/screen.h"
 #include "os/x11/x11.h"
 
-#include <X11/extensions/Xrandr.h>
 #include <algorithm>
 #include <climits>
 
 namespace os {
 
+void MonitorCloser::operator()(XRRMonitorInfo* monitors) const noexcept
+{
+  try {
+    auto* xrandr = X11::instance()->xrandr();
+    xrandr->XRRFreeMonitors(monitors);
+  }
+  catch (...) {
+    // Do nothing
+  }
+}
+
 MonitorsX11::MonitorsX11()
 {
-  auto x11display = X11::instance()->display();
-  ::Window root = XDefaultRootWindow(x11display);
+  auto* x11 = X11::instance();
+  auto* xrandr = x11->xrandr();
+  auto x11display = x11->display();
+  ::Window root = x11->XDefaultRootWindow(x11display);
 
   int nmonitors = 0;
-  XRRMonitorInfo* monitors = XRRGetMonitors(x11display, root, false, &nmonitors);
+  XRRMonitorInfo* monitors = xrandr->XRRGetMonitors(x11display, root, false, &nmonitors);
 
   m_numMonitors = nmonitors;
   m_monitors = unique_monitors_ptr(monitors);

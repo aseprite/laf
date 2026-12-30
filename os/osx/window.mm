@@ -282,6 +282,10 @@
 
 namespace os {
 
+WindowOSX::WindowOSX(const WindowSpec&)
+{
+}
+
 void WindowOSX::createWindow(const os::WindowSpec& spec)
 {
   m_nsWindow = [[WindowOSXObjc alloc] initWithImpl:this spec:&spec];
@@ -526,12 +530,12 @@ void WindowOSX::setVisible(bool visible)
   }
 }
 
-bool WindowOSX::setCursor(NativeCursor cursor)
+bool WindowOSX::onSetCursor(NativeCursor cursor)
 {
   return ([m_nsWindow setNativeCursor:cursor] ? true : false);
 }
 
-bool WindowOSX::setCursor(const CursorRef& cursor)
+bool WindowOSX::onSetCursor(const CursorRef& cursor)
 {
   [m_nsWindow.contentView
     setCursor:(cursor ? (__bridge NSCursor*)cursor->nativeHandle() : nullptr)];

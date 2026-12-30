@@ -8,9 +8,6 @@
 #define OS_SAMPLING_H_INCLUDED
 #pragma once
 
-#pragma push_macro("None")
-#undef None // Undefine the X11 None macro
-
 namespace os {
 
 // Same as SkSamplingOptions struct
@@ -36,7 +33,5 @@ struct Sampling {
 };
 
 } // namespace os
-
-#pragma pop_macro("None")
 
 #endif
